@@ -7,7 +7,7 @@ from hypothesis import strategies as st
 
 from nrmps.engine.population import generate_population
 from nrmps.engine.rank import rank_rows
-from nrmps.params import SimulationParams
+from nrmps.params import SimulationParams, market_counts
 from nrmps.population_csv import applicant_side, parse_population_csv, population_csv_lines, program_side
 
 
@@ -39,7 +39,7 @@ def test_ranks_are_permutations_ordered_by_score_then_key_then_index(problem):
 @given(seed=st.integers(0, 2**63 - 1), n=st.integers(10, 60), size=st.floats(1, 10))
 def test_csv_download_uploads_back_unchanged(seed, n, size):
     params = SimulationParams.model_validate(
-        {"market": {"n_applicants": n, "program_size_mean": size}, "run": {"seed": seed}}
+        {"market": market_counts(n, positions_per_program=size), "run": {"seed": seed}}
     )
     population = generate_population(params, seed)
     for side, original, convert in (

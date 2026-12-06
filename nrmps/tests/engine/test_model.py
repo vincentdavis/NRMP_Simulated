@@ -17,7 +17,7 @@ from nrmps.engine.population import generate_population
 from nrmps.engine.rank import rank_of, rank_rows
 from nrmps.engine.rng import Stream, pair_uniforms
 from nrmps.engine.utility import build_market
-from nrmps.params import SimulationParams, canonical_json
+from nrmps.params import SimulationParams, canonical_json, market_counts
 
 
 def _params(**groups) -> SimulationParams:
@@ -38,7 +38,7 @@ def _full(params: SimulationParams, seed: int, side: str = "applicants"):
 
 
 def test_same_seed_gives_byte_identical_results():
-    params = _params(market={"n_applicants": 400})
+    params = _params(market=market_counts(400))
     first = run_pre_interview(params, 2024)
     second = run_pre_interview(params, 2024)
     assert population_to_npz(first.population) == population_to_npz(second.population)
@@ -48,13 +48,13 @@ def test_same_seed_gives_byte_identical_results():
 
 
 def test_different_seeds_give_different_markets():
-    params = _params(market={"n_applicants": 200})
+    params = _params(market=market_counts(200))
     first, second = run_pre_interview(params, 1), run_pre_interview(params, 2)
     assert population_digest(first.population) != population_digest(second.population)
 
 
 def test_blocks_do_not_change_results():
-    params = _params(market={"n_applicants": 300})
+    params = _params(market=market_counts(300))
     whole = run_pre_interview(params, 5)
     pieces = run_pre_interview(params, 5, block_pairs=317)
     for side in ("applicants", "programs"):
@@ -67,7 +67,7 @@ def test_blocks_do_not_change_results():
 
 
 def test_a_block_equals_the_same_entries_of_the_full_matrix():
-    params = _params(market={"n_applicants": 120}, info={"halo_share": 0.3, "visibility_heteroskedasticity": 0.5})
+    params = _params(market=market_counts(120), info={"halo_share": 0.3, "visibility_heteroskedasticity": 0.5})
     population = generate_population(params, 9)
     model = build_market(params, population, 9)
     full_u, full_obs, _, _ = side_block(model.applicants, model.applicant_view, np.arange(120), 0)
@@ -82,7 +82,7 @@ def test_a_block_equals_the_same_entries_of_the_full_matrix():
 
 def test_progress_is_reported_in_pairs():
     calls = []
-    params = _params(market={"n_applicants": 100})
+    params = _params(market=market_counts(100))
     run_pre_interview(params, 1, block_pairs=500, progress=lambda done, total: calls.append((done, total)))
     pairs = 100 * params.n_programs()
     assert calls[-1] == (2 * pairs, 2 * pairs)
@@ -93,8 +93,8 @@ def test_progress_is_reported_in_pairs():
 
 
 def test_changing_noise_keeps_the_population_and_true_utilities():
-    base = _params(market={"n_applicants": 300})
-    noisier = _params(market={"n_applicants": 300}, info={"applicant_pre_noise_sd": 1.2, "program_pre_noise_sd": 0.1})
+    base = _params(market=market_counts(300))
+    noisier = _params(market=market_counts(300), info={"applicant_pre_noise_sd": 1.2, "program_pre_noise_sd": 0.1})
     a, b = run_pre_interview(base, 77), run_pre_interview(noisier, 77)
     assert population_digest(a.population) == population_digest(b.population)
     for side in ("applicants", "programs"):
@@ -105,16 +105,16 @@ def test_changing_noise_keeps_the_population_and_true_utilities():
 
 
 def test_changing_agreement_keeps_the_population():
-    base = _params(market={"n_applicants": 300})
-    other = _params(market={"n_applicants": 300}, prefs={"applicant_pref_correlation": 0.2, "taste_share": 0.9})
+    base = _params(market=market_counts(300))
+    other = _params(market=market_counts(300), prefs={"applicant_pref_correlation": 0.2, "taste_share": 0.9})
     assert population_digest(generate_population(base, 3)) == population_digest(generate_population(other, 3))
 
 
 def test_idiosyncratic_fit_does_not_depend_on_the_market_shape():
     # With rho = 0 and tau = 0 an applicant's utility is exactly the idiosyncratic draw of the pair.
     prefs = {"applicant_pref_correlation": 0, "taste_share": 0}
-    small = _params(market={"n_applicants": 100}, prefs=prefs)
-    large = _params(market={"n_applicants": 200, "n_programs": small.n_programs() + 5}, prefs=prefs)
+    small = _params(market=market_counts(100), prefs=prefs)
+    large = _params(market=market_counts(200, n_programs=small.n_programs() + 5), prefs=prefs)
     m = small.n_programs()
     large_model = build_market(large, generate_population(large, 4), 4)
     assert np.array_equal(_full(small, 4)[0], large_model.applicants.utilities(np.arange(100), np.arange(m)))
@@ -124,7 +124,7 @@ def test_idiosyncratic_fit_does_not_depend_on_the_market_shape():
 
 
 def test_zero_noise_observes_the_truth_exactly():
-    params = _params(market={"n_applicants": 200}, info={"applicant_pre_noise_sd": 0, "program_pre_noise_sd": 0})
+    params = _params(market=market_counts(200), info={"applicant_pre_noise_sd": 0, "program_pre_noise_sd": 0})
     for side in ("applicants", "programs"):
         true, observed, true_ranks, observed_ranks = _full(params, 8, side)
         assert np.array_equal(true, observed)
@@ -135,16 +135,14 @@ def test_zero_noise_observes_the_truth_exactly():
 
 @pytest.mark.parametrize("sigma", [0.25, 0.5, 1.0])
 def test_pooled_correlation_matches_the_reliability(sigma):
-    params = _params(
-        market={"n_applicants": 2000}, info={"applicant_pre_noise_sd": sigma, "program_pre_noise_sd": sigma}
-    )
+    params = _params(market=market_counts(2000), info={"applicant_pre_noise_sd": sigma, "program_pre_noise_sd": sigma})
     fidelity = run_pre_interview(params, 10).metrics["applicants"]["fidelity"]
     assert fidelity["expected_correlation"] == pytest.approx(np.sqrt(1 / (1 + sigma**2)))
     assert fidelity["pooled_correlation"] == pytest.approx(np.sqrt(1 / (1 + sigma**2)), abs=0.01)
 
 
 def test_visibility_makes_less_known_programs_noisier():
-    params = _params(market={"n_applicants": 1000}, info={"visibility_heteroskedasticity": 1.0})
+    params = _params(market=market_counts(1000), info={"visibility_heteroskedasticity": 1.0})
     model = build_market(params, generate_population(params, 11), 11)
     scale = model.applicant_view.scale
     quality = generate_population(params, 11).programs.quality
@@ -158,7 +156,7 @@ def test_visibility_makes_less_known_programs_noisier():
 
 @pytest.mark.parametrize("psi", [0.0, 0.8])
 def test_halo_errors_are_shared_by_everyone_judging_a_program(psi):
-    params = _params(market={"n_applicants": 400, "n_programs": 300}, info={"halo_share": psi})
+    params = _params(market=market_counts(400, n_programs=300), info={"halo_share": psi})
     true, observed, _, _ = _full(params, 12)
     errors = observed - true  # applicants x programs
     pairwise = np.corrcoef(errors)[np.triu_indices(errors.shape[0], k=1)]
@@ -171,7 +169,7 @@ def test_halo_errors_are_shared_by_everyone_judging_a_program(psi):
 @pytest.mark.parametrize("rho", [0.0, 0.2, 0.4, 0.6, 0.8])
 def test_mean_pairwise_correlation_equals_rho(rho):
     params = _params(
-        market={"n_applicants": 500, "n_programs": 100},
+        market=market_counts(500, n_programs=100),
         prefs={"applicant_pref_correlation": rho, "program_pref_correlation": rho},
     )
     metrics = run_pre_interview(params, 13).metrics
@@ -182,7 +180,7 @@ def test_mean_pairwise_correlation_equals_rho(rho):
 
 def test_full_agreement_without_noise_gives_identical_rankings():
     params = _params(
-        market={"n_applicants": 300},
+        market=market_counts(300),
         prefs={"applicant_pref_correlation": 1, "program_pref_correlation": 1},
         info={"applicant_pre_noise_sd": 0, "program_pre_noise_sd": 0},
     )
@@ -193,7 +191,7 @@ def test_full_agreement_without_noise_gives_identical_rankings():
 
 @pytest.mark.parametrize("side", ["applicants", "programs"])
 def test_taste_terms_are_uncorrelated_with_the_common_term_for_every_agent(side):
-    params = _params(market={"n_applicants": 400})
+    params = _params(market=market_counts(400))
     model = build_market(params, generate_population(params, 15), 15)
     side_model = getattr(model, side)
     agents = np.arange(side_model.n_agents)
@@ -207,7 +205,7 @@ def test_taste_terms_are_uncorrelated_with_the_common_term_for_every_agent(side)
 
 def test_one_attribute_means_no_taste_term():
     params = _params(
-        market={"n_applicants": 100},
+        market=market_counts(100),
         programs={"attributes": [{"key": "reputation", "corr_with_quality": 0.9, "applicant_weight_prior": 1}]},
     )
     model = build_market(params, generate_population(params, 16), 16)
@@ -219,7 +217,7 @@ def test_one_attribute_means_no_taste_term():
 
 
 def test_each_agents_utilities_have_unit_variance():
-    params = _params(market={"n_applicants": 500, "n_programs": 300})
+    params = _params(market=market_counts(500, n_programs=300))
     for side in ("applicants", "programs"):
         true = _full(params, 17, side)[0]
         variances = true.var(axis=1)
@@ -231,7 +229,7 @@ def test_each_agents_utilities_have_unit_variance():
 
 
 def test_ranks_are_permutations():
-    params = _params(market={"n_applicants": 250})
+    params = _params(market=market_counts(250))
     for side in ("applicants", "programs"):
         _true, _observed, true_ranks, observed_ranks = _full(params, 18, side)
         expected = np.arange(1, true_ranks.shape[1] + 1)
@@ -280,7 +278,7 @@ def test_tied_ranks_equal_a_full_lexsort():
 
 
 def test_population_and_results_round_trip():
-    params = _params(market={"n_applicants": 150}, programs={"tiers": [{"name": "top", "share": 1.0}]})
+    params = _params(market=market_counts(150), programs={"tiers": [{"name": "top", "share": 1.0}]})
     result = run_pre_interview(params, 19)
     data = population_to_npz(result.population)
     loaded = population_from_npz(data)
@@ -294,7 +292,7 @@ def test_population_and_results_round_trip():
 
 
 def test_agent_view_recomputes_one_row():
-    params = _params(market={"n_applicants": 150})
+    params = _params(market=market_counts(150))
     population = generate_population(params, 20)
     model = build_market(params, population, 20)
     true, _observed, _true_ranks, observed_ranks = side_block(

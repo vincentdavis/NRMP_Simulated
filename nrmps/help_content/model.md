@@ -17,9 +17,10 @@ applicants and a normal distribution of latent strength. Programs have a latent 
 
 $$a_i = \mu_{g} + \sigma_{g}\, z_i, \qquad q_j = \mu_{t} + \sigma_q\, z'_j$$
 
-The number of positions follows from the applicants per position you choose, $P = N / \text{applicants per position}$
-(rounded), and the positions are spread over the programs so that every program has at least one: evenly, or with
-right-skewed sizes as in the real Match.
+You set the market as the NRMP reports it: the numbers of applicants $N$, programs $M$ and positions $P$. The
+tightness follows, $N / P$ applicants per position, and so does the mean program size, $P / M$ positions per program.
+The positions are spread over the programs so that every program has at least one: evenly, or with right-skewed
+sizes as in the real Match.
 
 Each applicant has a value for every *applicant attribute* programs evaluate (for example board_scores), and each
 program one for every *program attribute* applicants evaluate (for example reputation). You set how closely each

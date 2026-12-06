@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "run": {
     "seed": 2026,
     "replicates": 1,
@@ -8,10 +8,9 @@
   },
   "market": {
     "n_applicants": 60,
-    "applicants_per_position": 1.2,
     "n_programs": 8,
+    "n_positions": 50,
     "program_size_dist": "lognormal",
-    "program_size_mean": 6.5,
     "program_size_dispersion": 0.8
   },
   "applicants": {

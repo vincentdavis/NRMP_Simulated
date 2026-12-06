@@ -35,8 +35,7 @@ def test_configurations_become_model_2_parameters():
     params = Simulation.objects.get(name="configured").get_params()
     assert params.market.n_applicants == 300
     assert params.market.n_programs == 12
-    assert params.market.program_size_mean == 20.0
-    assert params.market.applicants_per_position == 1.25  # 300 applicants for 12 x 20 positions
+    assert params.market.n_positions == 240  # 12 programs x 20 positions: 1.25 applicants per position
     assert [a.key for a in params.programs.attributes] == ["reputation", "big_city"]
     assert params.programs.attributes[0].corr_with_quality == 0.9  # the spec's default for a known attribute
     assert [a.key for a in params.applicants.attributes] == ["board_scores", "a_3rd_year"]

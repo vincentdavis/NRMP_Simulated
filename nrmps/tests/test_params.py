@@ -15,6 +15,7 @@ from nrmps.params import (
     iter_fields,
     list_fields,
     load_params,
+    market_counts,
     stage_inputs,
 )
 from nrmps.params_forms import LISTS, ParamsForm, form_name, post_data
@@ -29,23 +30,44 @@ def _errors(data: dict) -> list[tuple[tuple, str]]:
 # --- Defaults and derived values -----------------------------------------------------------------------------------
 
 
-def test_defaults_are_valid_and_derive_the_spec_market():
+def test_defaults_are_valid_and_give_the_spec_market():
     params = SimulationParams()
-    assert params.market.n_applicants == 1000
-    assert params.n_positions() == 926  # round(1000 / 1.08)
-    assert params.n_programs() == 142  # round(926 / 6.5), model_spec.md §11
+    assert (params.market.n_applicants, params.n_programs(), params.n_positions()) == (1000, 142, 926)
+    assert params.market.applicants_per_position() == pytest.approx(1.08, abs=0.001)  # model_spec.md §11
+    assert params.market.positions_per_program() == pytest.approx(6.5, abs=0.05)
     assert params.warnings() == []
+    assert market_counts(1000) == params.market.model_dump(include={"n_applicants", "n_programs", "n_positions"})
 
 
-def test_explicit_program_count_wins():
-    params = SimulationParams.model_validate({"market": {"n_programs": 50}})
-    assert params.n_programs() == 50
+def test_market_counts_round_half_to_even():
+    # 25 / 2 = 12.5 rounds to 12; 12 / 4 = 3 programs.
+    assert market_counts(25, 2.0, 4.0) == {"n_applicants": 25, "n_programs": 3, "n_positions": 12}
+    assert market_counts(60, 1.2, n_programs=8) == {"n_applicants": 60, "n_programs": 8, "n_positions": 50}
 
 
-def test_positions_round_half_to_even():
-    # 1000 / 1.6 = 625 exactly; 25 / 2 = 12.5 rounds to 12.
-    params = SimulationParams.model_validate({"market": {"n_applicants": 25, "applicants_per_position": 2.0}})
-    assert params.n_positions() == 12
+@pytest.mark.parametrize(
+    ("v1", "counts"),
+    [
+        ({}, (1000, 142, 926)),
+        ({"n_applicants": 60, "applicants_per_position": 1.2, "n_programs": 8}, (60, 8, 50)),
+        ({"applicants_per_position": 1.5}, (1000, 103, 667)),  # the programs follow the positions
+        ({"n_applicants": 300, "applicants_per_position": 1.25, "program_size_mean": 20.0}, (300, 12, 240)),
+        ({"n_programs": None, "program_size_mean": 10}, (1000, 93, 926)),
+    ],
+)
+def test_schema_v1_markets_load_as_the_same_counts(v1, counts):
+    data = {"schema_version": 1, "market": v1, "run": {"seed": 3}}
+    params = load_params(data)
+    assert (params.market.n_applicants, params.n_programs(), params.n_positions()) == counts
+    assert params.schema_version == 2
+    assert data["market"] == v1  # the stored data is not changed
+
+
+def test_schema_v1_values_that_cannot_be_converted_are_reported():
+    with pytest.raises(ValidationError, match="n_applicants"):
+        load_params({"schema_version": 1, "market": {"n_applicants": 5}})
+    with pytest.raises(ValidationError, match="applicants_per_position"):
+        load_params({"schema_version": 1, "market": {"applicants_per_position": "tight"}})
 
 
 # --- Validation ----------------------------------------------------------------------------------------------------
@@ -56,9 +78,11 @@ def test_positions_round_half_to_even():
     [
         ({"run": {"seed": -1}}, ("run", "seed"), "greater_than_equal"),
         ({"run": {"seed": 2**63}}, ("run", "seed"), "less_than_equal"),
-        ({"market": {"n_applicants": 5}}, ("market", "n_applicants"), "greater_than_equal"),
-        ({"market": {"applicants_per_position": float("nan")}}, ("market", "applicants_per_position"), "finite_number"),
+        ({"market": market_counts(5)}, ("market", "n_applicants"), "greater_than_equal"),
+        ({"market": {"program_size_dispersion": float("nan")}}, ("market", "program_size_dispersion"), "finite_number"),
         ({"market": {"n_programs": 5000}}, ("market",), "value_error"),  # more programs than positions
+        ({"market": {"n_positions": 0}}, ("market", "n_positions"), "greater_than_equal"),
+        ({"market": {"applicants_per_position": 1.2}}, ("market", "applicants_per_position"), "extra_forbidden"),
         ({"prefs": {"unknown": 1}}, ("prefs", "unknown"), "extra_forbidden"),
         ({"applicants": {"groups": [{"name": "a", "share": 0.5}]}}, ("applicants", "groups"), "value_error"),
         (
@@ -73,7 +97,7 @@ def test_positions_round_half_to_even():
             "value_error",
         ),
         ({"programs": {"quality_sd": 0}}, ("programs", "quality_sd"), "greater_than"),
-        ({"schema_version": 2}, ("schema_version",), "literal_error"),
+        ({"schema_version": 3}, ("schema_version",), "literal_error"),
     ],
 )
 def test_invalid_parameters_are_rejected_where_they_are(data, loc, kind):
@@ -90,7 +114,7 @@ def test_duplicate_names_and_keys_are_rejected():
 def test_pair_limit():
     # 60,000 applicants x 1,000 programs = 6e7 pairs, above the model's limit of 5e7.
     assert MAX_PAIRS < 60_000 * 1000
-    assert (("market",), "value_error") in _errors({"market": {"n_applicants": 60_000, "n_programs": 1000}})
+    assert (("market",), "value_error") in _errors({"market": market_counts(60_000, n_programs=1000)})
 
 
 def test_shares_may_be_off_by_rounding():
@@ -112,7 +136,7 @@ def test_integers_become_floats_so_hashes_do_not_depend_on_how_a_number_was_type
 def test_warnings_for_unusual_or_planned_settings():
     params = SimulationParams.model_validate(
         {
-            "market": {"applicants_per_position": 2.5},
+            "market": {"n_positions": 400},
             "programs": {"attributes": [{"key": "reputation", "applicant_weight_prior": 1}]},
             "invites": {"screen_attribute": "step_2"},
         }
@@ -120,7 +144,7 @@ def test_warnings_for_unusual_or_planned_settings():
     paths = {warning.path for warning in params.warnings()}
     # 2.5 applicants per position also leaves 4 interview slots per applicant, under half the cap of 12.
     assert paths == {
-        "market.applicants_per_position",
+        "market.n_positions",
         "programs.attributes",
         "invites.screen_attribute",
         "invites.interviews_per_position",
@@ -140,7 +164,7 @@ def test_json_round_trip_and_stable_hash():
 
 def test_load_params_fills_defaults():
     assert load_params(None) == SimulationParams()
-    assert load_params({"schema_version": 1, "market": {"n_applicants": 50}}).market.n_applicants == 50
+    assert load_params({"schema_version": 2, "market": {"n_applicants": 50}}).market.n_applicants == 50
 
 
 def test_implemented_data_leaves_out_planned_parameters():
@@ -154,7 +178,7 @@ def test_implemented_data_leaves_out_planned_parameters():
 def test_stage_inputs_change_only_with_what_the_stage_reads():
     base = SimulationParams()
     noisier = SimulationParams.model_validate({"info": {"applicant_pre_noise_sd": 1.0}})
-    bigger = SimulationParams.model_validate({"market": {"n_applicants": 2000}})
+    bigger = SimulationParams.model_validate({"market": market_counts(2000)})
     planned = SimulationParams.model_validate({"apps": {"mean": 40}, "run": {"replicates": 5}})
     assert stage_inputs(noisier, "population") == stage_inputs(base, "population")
     assert stage_inputs(noisier, "pre_interview") != stage_inputs(base, "pre_interview")
@@ -294,16 +318,17 @@ def test_form_sections_separate_planned_parameters():
     seed=st.none() | st.integers(0, 2**63 - 1),
     n=st.integers(10, 5000),
     ratio=st.floats(0.5, 3.0),
+    size=st.floats(2.0, 60.0),
     rho=st.floats(0, 1),
     noise=st.floats(0, 3),
     corr=st.floats(0, 1),
     prior=st.floats(0.001, 100),
 )
-def test_any_valid_parameters_survive_the_form(seed, n, ratio, rho, noise, corr, prior):
+def test_any_valid_parameters_survive_the_form(seed, n, ratio, size, rho, noise, corr, prior):
     params = SimulationParams.model_validate(
         {
             "run": {"seed": seed},
-            "market": {"n_applicants": n, "applicants_per_position": ratio},
+            "market": market_counts(n, ratio, size),
             "prefs": {"applicant_pref_correlation": rho},
             "info": {"program_pre_noise_sd": noise},
             "applicants": {
@@ -314,3 +339,27 @@ def test_any_valid_parameters_survive_the_form(seed, n, ratio, rho, noise, corr,
     form = _form(params)
     assert form.is_valid(), form.error_summary()
     assert form.params == params
+
+
+@pytest.mark.parametrize(
+    ("counts", "message"),
+    [
+        ((1000, 926), None),
+        (
+            (5000, 600),
+            "5,000 applicants for 600 positions is 8.33 applicants per position, so at most 12% of applicants can "
+            "match. NRMP matches usually have between 0.7 and 1.6; check that Applicants counts people, not "
+            "applications.",
+        ),
+        (
+            (500, 800),
+            "500 applicants for 800 positions is 0.62 applicants per position, so at least 38% of positions stay "
+            "unfilled. NRMP matches usually have between 0.7 and 1.6.",
+        ),
+    ],
+)
+def test_the_tightness_warning_says_what_follows(counts, message):
+    n, p = counts
+    params = SimulationParams.model_validate({"market": {"n_applicants": n, "n_programs": 100, "n_positions": p}})
+    found = {warning.path: warning.message for warning in params.warnings()}
+    assert found.get("market.n_positions") == message

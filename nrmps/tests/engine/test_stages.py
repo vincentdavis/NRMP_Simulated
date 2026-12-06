@@ -16,13 +16,13 @@ from nrmps.engine.pipeline import run_pipeline
 from nrmps.engine.rol import MAX_LIST
 from nrmps.engine.signals import NO_SIGNAL
 from nrmps.engine.validate import oracle_match
-from nrmps.params import SimulationParams
+from nrmps.params import SimulationParams, market_counts
 
 GOLD_SILVER = [{"name": "gold", "count": 3, "boost": 0.8}, {"name": "silver", "count": 5, "boost": 0.4}]
 
 
 def _run(seed: int = 3, **groups):
-    base = {"market": {"n_applicants": 400}}
+    base = {"market": market_counts(400)}
     return run_pipeline(SimulationParams.model_validate(base | groups), seed)
 
 
@@ -75,7 +75,7 @@ def test_portfolio_takes_reach_target_and_safety_programs():
 
 
 def test_counts_follow_the_distribution():
-    result = _run(market={"n_applicants": 3000}, apps={"count_dist": "poisson", "mean": 25})
+    result = _run(market=market_counts(3000), apps={"count_dist": "poisson", "mean": 25})
     assert result.applications.count.mean() == pytest.approx(25, abs=0.5)
 
 
@@ -219,7 +219,7 @@ def test_lists_are_strict_and_hold_only_interviews(rol):
 
 def test_only_applicant_lists_are_limited_to_300():
     params = {
-        "market": {"n_applicants": 1200, "applicants_per_position": 1.0, "n_programs": 2},
+        "market": {"n_applicants": 1200, "n_programs": 2, "n_positions": 1200},
         "apps": {"strategy": "all"},
         "invites": {"interviews_per_position": 1.0},
         "interview": {"applicant_cap": 2},

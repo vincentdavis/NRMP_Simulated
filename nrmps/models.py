@@ -1,6 +1,6 @@
 """Database models: users, simulations with their draft parameters, uploaded populations and runs.
 
-A simulation holds editable parameters (`nrmps.params`, schema v1). Starting a run freezes a copy of them with the
+A simulation holds editable parameters (`nrmps.params`, schema v2). Starting a run freezes a copy of them with the
 seed, the version stamps and the population the run uses; the run then stores what the engine produced: a record per
 stage, the diagnostics and array artifacts. Pair-level values are recomputed from the population when a page needs
 them (model 2.0 makes that exact), so no table grows with applicants x programs.
@@ -104,7 +104,7 @@ class Simulation(models.Model):
     )
     description = models.TextField(default="", blank=True, help_text="Notes on what you are testing (optional).")
     params = models.JSONField(
-        default=default_params, help_text="The draft parameters (schema v1 of nrmps.params); runs copy them."
+        default=default_params, help_text="The draft parameters (schema v2 of nrmps.params); runs copy them."
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

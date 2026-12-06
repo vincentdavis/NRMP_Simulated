@@ -12,7 +12,7 @@ from django.urls import reverse
 from nrmps.engine.persistence import population_digest, population_from_npz
 from nrmps.engine.population import PopulationError
 from nrmps.models import PopulationUpload, RunArtifact
-from nrmps.params import SimulationParams, load_params
+from nrmps.params import SimulationParams, load_params, market_counts
 from nrmps.population_csv import (
     MAX_UPLOAD_ROWS,
     PopulationCSVError,
@@ -281,7 +281,7 @@ def test_upload_can_be_replaced_and_removed(auth_client, simulation, user):
     assert upload.rows == 12
     run = run_now(simulation, user)
     assert run.n_applicants == 12  # the market size follows the upload
-    assert run.n_positions == 10  # 12 applicants at 1.2 applicants per position
+    assert run.n_positions == 50  # the positions are a parameter: uploaded applicants do not change them
     response = auth_client.post(
         reverse("nrmps:population_upload_remove", kwargs={"pk": simulation.pk, "side": "applicants"}),
         headers={"hx-request": "true"},
@@ -314,22 +314,17 @@ def test_upload_card_links_the_sample_files_and_lists_the_columns(auth_client, s
 def test_generated_side_writes_the_upload_format():
     from nrmps.engine.population import generate_population
 
-    population = generate_population(
-        SimulationParams.model_validate({"market": {"n_applicants": 10, "n_programs": 2}}), 1
-    )
+    population = generate_population(SimulationParams.model_validate({"market": market_counts(10, n_programs=2)}), 1)
     text = "".join(population_csv_lines(population.programs))
     header = next(iter(io.StringIO(text))).strip()
     assert header == "name,tier,quality,capacity,reputation,location,weight:board_scores,weight:research,weight:honors"
 
 
 @pytest.mark.django_db
-def test_too_few_uploaded_applicants_for_the_programs_is_explained(simulation, user):
-    from nrmps.exceptions import SimulationError
-
-    data = APPLICANTS
-    upload = _parse(data)
+def test_few_uploaded_applicants_keep_the_parameters_programs_and_positions(simulation, user):
+    upload = _parse(APPLICANTS)
     PopulationUpload.objects.create(
         simulation=simulation, side="applicants", filename="two.csv", rows=2, data=upload.to_npz(), digest="x"
     )
-    with pytest.raises(SimulationError, match="8 programs need at least 8 positions, but the applicants give only 2"):
-        run_now(simulation, user)
+    run = run_now(simulation, user)
+    assert (run.n_applicants, run.n_programs, run.n_positions) == (2, 8, 50)

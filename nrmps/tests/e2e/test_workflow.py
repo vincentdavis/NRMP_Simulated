@@ -131,9 +131,17 @@ def test_the_setup_form_previews_edits_syncs_sliders_and_flags_unsaved_changes(l
     preview = page.locator("#params-preview")
     expect(preview).to_contain_text("Positions per program")
 
+    # The Market section says what its three counts give, as they are typed.
+    market = page.locator("[data-market-derived]")
+    expect(market).to_contain_text("1.20 applicants per position, 6.3 positions per program")  # 60, 8 and 50
     page.get_by_role("spinbutton", name="Applicants", exact=True).fill("4321")
     expect(preview).to_contain_text("4,321")
     expect(indicator).to_be_visible()
+    expect(market).to_contain_text("86.42 applicants per position")
+    expect(preview).to_contain_text("so at most 1% of applicants can match")
+    page.get_by_role("spinbutton", name="Positions", exact=True).fill("4000")
+    expect(market).to_contain_text("1.08 applicants per position, 500.0 positions per program on average, 34,568")
+    expect(preview).not_to_contain_text("applicants can match")
 
     number = page.get_by_label("Applicant agreement", exact=True)
     slider = number.locator("xpath=following-sibling::input[@type='range']")
@@ -147,7 +155,11 @@ def test_the_setup_form_previews_edits_syncs_sliders_and_flags_unsaved_changes(l
     expect(page.locator("#toasts")).to_contain_text("Parameters saved.")
     expect(page.locator("[data-dirty-indicator]")).to_be_hidden()
     params = Simulation.objects.get(pk=simulation.pk).get_params()
-    assert (params.market.n_applicants, params.prefs.applicant_pref_correlation) == (4321, 0.4)
+    assert (params.market.n_applicants, params.n_positions(), params.prefs.applicant_pref_correlation) == (
+        4321,
+        4000,
+        0.4,
+    )
 
 
 def test_a_preset_can_be_applied_after_confirming(logged_in_page, live, simulation):

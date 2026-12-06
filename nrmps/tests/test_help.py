@@ -21,7 +21,7 @@ def test_the_guide_is_public_and_generated_from_the_schema(client):
         "nrmp": ["deferred acceptance", "stable", "Rank order lists"],
         "model": [f"model {MODEL_VERSION}", "Preferences", "Applications and signals", "A worked example"],
         "results": ["Match rate", "Regret", "Positions filled"],
-        "parameters": ["Applicant agreement", "Mean positions per program", "Applicant groups", "Not used yet"],
+        "parameters": ["Applicant agreement", "Program size spread", "Applicant groups", "Not used yet"],
         "csv": [
             "name,group,strength,board_scores,research,honors,weight:reputation,weight:program_size,weight:location",
             "name,tier,quality,capacity,reputation,location",

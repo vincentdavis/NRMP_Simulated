@@ -19,7 +19,7 @@ from nrmps.engine.validate import (
     passed,
     profitable_misreports,
 )
-from nrmps.params import SimulationParams
+from nrmps.params import SimulationParams, market_counts
 from nrmps.validation import validation_report
 
 
@@ -51,7 +51,7 @@ def _result(program: list[int], capacity: int = 2, blocking: int = 0) -> MatchRe
 
 
 def test_every_check_of_a_run_passes():
-    params = SimulationParams.model_validate({"market": {"n_applicants": 300}, "match": {"compare_both": True}})
+    params = SimulationParams.model_validate({"market": market_counts(300), "match": {"compare_both": True}})
     checks = run_pipeline(params, 5).metrics["outcomes"]["checks"]
     assert set(checks) == set(COUNT_CHECKS) | set(FLAG_CHECKS) | {"passed"}
     assert all(checks[key] == 0 for key in COUNT_CHECKS)
@@ -61,13 +61,13 @@ def test_every_check_of_a_run_passes():
 
 
 def test_without_the_comparison_the_flags_are_not_checked():
-    checks = run_pipeline(SimulationParams.model_validate({"market": {"n_applicants": 100}}), 5).metrics["outcomes"]
+    checks = run_pipeline(SimulationParams.model_validate({"market": market_counts(100)}), 5).metrics["outcomes"]
     assert checks["checks"]["rural_hospitals"] is None
     assert checks["checks"]["passed"] is True
 
 
 def test_list_checks_find_broken_lists():
-    result = run_pipeline(SimulationParams.model_validate({"market": {"n_applicants": 100}}), 5)
+    result = run_pipeline(SimulationParams.model_validate({"market": market_counts(100)}), 5)
     lists = result.lists
     assert list_checks(result.applications, result.invitations, lists) == {
         "ranked_without_interview": 0,

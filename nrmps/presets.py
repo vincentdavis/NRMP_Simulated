@@ -68,17 +68,19 @@ PRESETS: dict[str, Preset] = {
     "classroom": Preset(
         "Small classroom market",
         "60 applicants and 8 programs: quick to run, and small enough to follow every applicant and program.",
-        {"market": {"n_applicants": 60, "applicants_per_position": 1.2, "n_programs": 8}},
+        {"market": {"n_applicants": 60, "n_programs": 8, "n_positions": 50}},
     ),
     "competitive": Preset(
         "Competitive specialty",
-        "1.5 applicants per position and programs that agree on whom they want: many applicants go unmatched.",
-        {"market": {"applicants_per_position": 1.5}, "prefs": {"program_pref_correlation": 0.85}},
+        "1,000 applicants for 667 positions in 103 programs (1.5 applicants per position), and programs that agree "
+        "on whom they want: many applicants go unmatched.",
+        {"market": {"n_programs": 103, "n_positions": 667}, "prefs": {"program_pref_correlation": 0.85}},
     ),
     "more_positions": Preset(
         "More positions than applicants",
-        "0.9 applicants per position: nearly every applicant matches and many positions stay unfilled.",
-        {"market": {"applicants_per_position": 0.9}},
+        "1,000 applicants for 1,111 positions in 171 programs (0.9 applicants per position): nearly every applicant "
+        "matches and many positions stay unfilled.",
+        {"market": {"n_programs": 171, "n_positions": 1111}},
     ),
     "signals": Preset(
         "Preference signals",

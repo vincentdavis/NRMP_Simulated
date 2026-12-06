@@ -116,9 +116,18 @@
           {% endfor %}
         {% endif %}
         {% if section.key == "market" %}
+          {# What the three counts give, updated as they are typed (static/js/site.js); an uploaded side sets its own numbers. #}
+          <p class="text-sm text-base-content/70 mt-1" data-market-derived{% if uploads %} data-static{% endif %}>
+            {% if uploads %}With the uploaded {% if uploads.applicants and uploads.programs %}applicants and programs{% elif uploads.applicants %}applicants{% else %}programs{% endif %}: {{ market.applicants|intcomma }} applicants, {{ market.programs|intcomma }} programs{% if market.positions %}, {{ market.positions|intcomma }} positions{% endif %}.{% endif %}
+            {% if market.positions %}<span data-derived="tightness" class="tabular-nums font-medium text-base-content">{{ market.applicants_per_position|floatformat:2 }}</span> applicants per position,
+              <span data-derived="size" class="tabular-nums font-medium text-base-content">{{ market.positions_per_program|floatformat:1 }}</span> positions per program on average,{% endif %}
+            <span data-derived="pairs" class="tabular-nums">{{ market.pairs|intcomma }}</span> applicant–program pairs (the limit is {{ max_pairs|intcomma }}).
+          </p>
           <p class="text-sm text-base-content/70 mt-1">
-            With the saved parameters: {{ market.applicants|intcomma }} applicants, {{ market.programs|intcomma }}
-            programs, {{ market.pairs|intcomma }} applicant–program pairs (the limit is {{ max_pairs|intcomma }}).
+            The NRMP reports applicants, programs and positions for every specialty in its
+            <a class="link" href="https://www.nrmp.org/match-data/" target="_blank" rel="noopener noreferrer">Match data
+            reports<span class="sr-only"> (opens in a new tab)</span></a>
+            (fellowships such as rheumatology are in the Specialties Matching Service reports).
           </p>
         {% endif %}
       </section>

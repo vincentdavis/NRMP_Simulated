@@ -41,7 +41,7 @@ from nrmps.charts import (
 from nrmps.engine.metrics import histogram
 from nrmps.engine.population import generate_population
 from nrmps.models import RunArtifact, SimulationRun
-from nrmps.params import SimulationParams
+from nrmps.params import SimulationParams, market_counts
 from nrmps.runs import RunData, StageRows
 
 TIERS = [{"name": "top", "share": 0.2, "quality_mean": 1.5}, {"name": "rest", "share": 0.8, "quality_mean": -0.4}]
@@ -87,7 +87,7 @@ def test_the_requested_distribution_matches_what_was_generated(finished_run):
 @pytest.mark.parametrize("side", ["applicants", "programs"])
 def test_a_large_generated_market_follows_the_request(side):
     params = SimulationParams.model_validate(
-        {"market": {"n_applicants": 20_000, "n_programs": 2_000}, "programs": {"tiers": TIERS}}
+        {"market": market_counts(20_000, n_programs=2_000), "programs": {"tiers": TIERS}}
     )
     population = generate_population(params, 4)
     metrics = {

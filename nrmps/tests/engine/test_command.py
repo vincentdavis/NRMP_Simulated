@@ -7,6 +7,7 @@ import pytest
 from django.core.management import CommandError, call_command
 
 from nrmps.engine import ENGINE_VERSION, MODEL_VERSION
+from nrmps.params import market_counts
 
 
 def _run(*args, **options) -> str:
@@ -17,7 +18,7 @@ def _run(*args, **options) -> str:
 
 def test_same_seed_writes_identical_files(tmp_path):
     params = tmp_path / "params.json"
-    params.write_text(json.dumps({"market": {"n_applicants": 200}}))
+    params.write_text(json.dumps({"market": market_counts(200)}))
     _run(params=params, seed=5, out=tmp_path / "a")
     _run(params=params, seed=5, out=tmp_path / "b")
     for name in ("params.json", "population.npz", "results.npz", "stages.npz"):

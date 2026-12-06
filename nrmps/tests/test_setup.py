@@ -151,7 +151,7 @@ def test_only_the_owner_gets_the_preview(client, other_user, simulation):
 def test_bounded_float_parameters_get_a_slider():
     specs = {spec.path: spec for spec in iter_fields(SimulationParams)}
     assert slider_step(specs["prefs.applicant_pref_correlation"]) == 0.01
-    assert slider_step(specs["market.applicants_per_position"]) == 0.01
+    assert slider_step(specs["market.program_size_dispersion"]) == 0.01
     assert slider_step(specs["rol.reservation_utility"]) == 0.1
     assert slider_step(specs["market.n_applicants"]) is None  # an integer
     assert slider_step(specs["invites.interviews_per_position"]) is None  # too wide for a slider

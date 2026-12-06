@@ -1,4 +1,4 @@
-"""Typed, versioned simulation parameters (schema v1): the one source for validation, forms and help.
+"""Typed, versioned simulation parameters (schema v2): the one source for validation, forms and help.
 
 The schema implements docs/model_spec.md §11-12 and Appendix C §3 of the project review. Parameters are grouped by
 the part of the model or the stage that reads them. Parameters of stages the engine does not implement yet are part
@@ -19,7 +19,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.fields import FieldInfo
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 KEY_PATTERN = r"^[a-z][a-z0-9_]{0,39}$"
 KEY_HELP = "1 to 40 lowercase letters, digits or underscores, starting with a letter"
@@ -29,6 +29,9 @@ MAX_TIERS = 10
 MAX_SIGNAL_TIERS = 5
 # Hard limit on applicants x programs (model_spec.md §12.10); deployments set lower limits in the settings.
 MAX_PAIRS = 50_000_000
+MAX_POSITIONS = 200_000
+# Applicants per position outside this band get a warning (NRMP 2026 Main Match: 48,050 / 44,344, about 1.08).
+USUAL_TIGHTNESS = (0.7, 1.6)
 SHARE_TOLERANCE = 1e-6
 
 Level = Literal["basic", "advanced"]
@@ -135,31 +138,34 @@ class RunParams(ParamGroup):
 
 
 class MarketParams(ParamGroup):
-    """Market size and tightness."""
+    """Market size: applicants, programs and positions, as the NRMP reports them (schema v2)."""
 
     n_applicants: int = param(
         1000,
         title="Applicants",
-        description="Number of applicants in the market.",
+        description=(
+            "People who take part in the Match, not applications: each applicant can match to at most one position "
+            "(NRMP 2026 Main Match: 48,050 applicants)."
+        ),
         ge=10,
         le=60_000,
     )
-    applicants_per_position: float = param(
-        1.08,
-        title="Applicants per position",
-        description=(
-            "Market tightness: applicants divided by positions, which sets the number of positions (NRMP 2026 Main "
-            "Match: 48,050 applicants for 44,344 positions, about 1.08)."
-        ),
-        ge=0.5,
-        le=3.0,
-    )
-    n_programs: int | None = param(
-        None,
+    n_programs: int = param(
+        142,
         title="Programs",
-        description="Number of programs. Leave blank to derive it from the positions and the mean program size.",
+        description="Programs that offer positions in the Match (NRMP 2026 Main Match: 6,809 programs).",
         ge=1,
         le=7_000,
+    )
+    n_positions: int = param(
+        926,
+        title="Positions",
+        description=(
+            "Positions offered by all programs together, at least one per program (NRMP 2026 Main Match: 44,344 "
+            "positions)."
+        ),
+        ge=1,
+        le=MAX_POSITIONS,
     )
     program_size_dist: Literal["fixed", "lognormal", "shifted_multinomial"] = param(
         "lognormal",
@@ -168,17 +174,6 @@ class MarketParams(ParamGroup):
             "How the positions are spread over programs; every program has at least one. Fixed: as equal as "
             "possible. Lognormal: right-skewed, like real programs. Shifted multinomial: random, close to 1 + Poisson."
         ),
-    )
-    program_size_mean: float = param(
-        6.5,
-        title="Mean positions per program",
-        description=(
-            "Average program size, used to derive the number of programs when it is blank (NRMP 2026: 44,344 "
-            "positions in 6,809 programs, about 6.5)."
-        ),
-        unit="positions",
-        ge=1,
-        le=60,
     )
     program_size_dispersion: float = param(
         0.8,
@@ -189,33 +184,26 @@ class MarketParams(ParamGroup):
         le=3,
     )
 
-    def n_positions(self, n_applicants: int | None = None) -> int:
-        """Return the number of positions P = max(1, round(N / applicants per position)) (round half to even)."""
-        n = self.n_applicants if n_applicants is None else n_applicants
-        return max(1, round(n / self.applicants_per_position))
+    def applicants_per_position(self) -> float:
+        """Return the market's tightness: applicants divided by positions."""
+        return self.n_applicants / self.n_positions
 
-    def resolved_n_programs(self, n_positions: int | None = None) -> int:
-        """Return M: `n_programs` if set, else max(1, round(P / mean program size))."""
-        if self.n_programs is not None:
-            return self.n_programs
-        positions = self.n_positions() if n_positions is None else n_positions
-        return max(1, round(positions / self.program_size_mean))
+    def positions_per_program(self) -> float:
+        """Return the mean program size: positions divided by programs."""
+        return self.n_positions / self.n_programs
 
     @model_validator(mode="after")
     def _check_shape(self) -> MarketParams:
-        positions = self.n_positions()
-        programs = self.resolved_n_programs(positions)
-        if programs > positions:
+        if self.n_programs > self.n_positions:
             raise ValueError(
-                f"{programs:,} programs need at least {programs:,} positions, but {self.n_applicants:,} applicants at "
-                f"{self.applicants_per_position:g} applicants per position give only {positions:,}. Use fewer programs "
-                "or fewer applicants per position."
+                f"{self.n_programs:,} programs need at least {self.n_programs:,} positions (one each), but there are "
+                f"{self.n_positions:,}. Use fewer programs or more positions."
             )
-        pairs = self.n_applicants * programs
+        pairs = self.n_applicants * self.n_programs
         if pairs > MAX_PAIRS:
             raise ValueError(
-                f"{self.n_applicants:,} applicants x {programs:,} programs = {pairs:,} pairs, above the model's limit "
-                f"of {MAX_PAIRS:,}."
+                f"{self.n_applicants:,} applicants x {self.n_programs:,} programs = {pairs:,} pairs, above the model's "
+                f"limit of {MAX_PAIRS:,}."
             )
         return self
 
@@ -802,6 +790,22 @@ class MatchParams(ParamGroup):
 # --- the whole schema ------------------------------------------------------------------------------------------
 
 
+def tightness_warning(n_applicants: int, n_positions: int) -> str | None:
+    """Return a note when applicants per position are outside the usual band, saying what follows; else None."""
+    ratio = n_applicants / n_positions
+    low, high = USUAL_TIGHTNESS
+    if low <= ratio <= high:
+        return None
+    usual = f"NRMP matches usually have between {low:g} and {high:g}"
+    if ratio > high:
+        effect = f"at most {n_positions / n_applicants:.0%} of applicants can match. {usual}; check that "
+        effect += "Applicants counts people, not applications."
+    else:
+        effect = f"at least {1 - n_applicants / n_positions:.0%} of positions stay unfilled. {usual}."
+    market = f"{n_applicants:,} applicants for {n_positions:,} positions"
+    return f"{market} is {ratio:.2f} applicants per position, so {effect}"
+
+
 @dataclass(frozen=True)
 class ParamWarning:
     """A soft problem with the parameters: `path` is the group or field it concerns."""
@@ -811,9 +815,9 @@ class ParamWarning:
 
 
 class SimulationParams(ParamGroup):
-    """All parameters of a simulation (schema v1)."""
+    """All parameters of a simulation (schema v2)."""
 
-    schema_version: Literal[1] = Field(1, title="Schema version", description="Version of this parameter schema.")
+    schema_version: Literal[2] = Field(2, title="Schema version", description="Version of this parameter schema.")
     run: RunParams = param(title="Run", description="Seed and repeats.", default_factory=RunParams)
     market: MarketParams = param(title="Market", description="Size and tightness.", default_factory=MarketParams)
     applicants: ApplicantsParams = param(
@@ -845,27 +849,21 @@ class SimulationParams(ParamGroup):
     )
     match: MatchParams = param(title="Match", description="The matching algorithm.", default_factory=MatchParams)
 
-    # Derived market shape (model_spec.md §4.3).
+    # The market's shape (model_spec.md §4.3).
 
-    def n_positions(self, n_applicants: int | None = None) -> int:
-        """Return the number of positions for `n_applicants` (default: the parameter)."""
-        return self.market.n_positions(n_applicants)
+    def n_positions(self) -> int:
+        """Return the number of positions P."""
+        return self.market.n_positions
 
-    def n_programs(self, n_applicants: int | None = None) -> int:
-        """Return the number of programs for `n_applicants` (default: the parameter)."""
-        return self.market.resolved_n_programs(self.n_positions(n_applicants))
+    def n_programs(self) -> int:
+        """Return the number of programs M."""
+        return self.market.n_programs
 
     def warnings(self) -> list[ParamWarning]:
         """Return soft problems: unusual but valid settings, and cross-field rules on planned stages."""
         found: list[ParamWarning] = []
-        ratio = self.market.applicants_per_position
-        if not 0.7 <= ratio <= 1.6:
-            found.append(
-                ParamWarning(
-                    "market.applicants_per_position",
-                    f"{ratio:g} applicants per position is unusual; real markets are between about 0.7 and 1.6.",
-                )
-            )
+        if warning := tightness_warning(self.market.n_applicants, self.market.n_positions):
+            found.append(ParamWarning("market.n_positions", warning))
         for side, attributes, judge in (
             ("applicants", self.applicants.attributes, "programs"),
             ("programs", self.programs.attributes, "applicants"),
@@ -1029,8 +1027,48 @@ def stage_inputs(params: SimulationParams, stage: str) -> dict[str, Any]:
 
 # --- loading and field descriptions ------------------------------------------------------------------------------
 
-# Upgrades from older schema versions, keyed by the version they upgrade from. Schema v1 is the first.
-UPGRADES: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {}
+
+def market_counts(
+    n_applicants: int,
+    applicants_per_position: float = 1.08,
+    positions_per_program: float = 6.5,
+    n_programs: int | None = None,
+) -> dict[str, int]:
+    """Return the market counts for `n_applicants` in given proportions, as schema v1 derived them.
+
+    P = max(1, round(N / applicants per position)) and, unless `n_programs` is given, M = max(1, round(P / positions
+    per program)); `round` halves to even. With the default proportions this is the default market for 1,000 applicants.
+    """
+    positions = max(1, round(n_applicants / applicants_per_position))
+    programs = max(1, round(positions / positions_per_program)) if n_programs is None else n_programs
+    return {"n_applicants": n_applicants, "n_programs": programs, "n_positions": positions}
+
+
+def _upgrade_v1(data: dict[str, Any]) -> dict[str, Any]:
+    """Upgrade schema v1 to v2, where the market is three counts: applicants, programs and positions.
+
+    v1 derived the positions from a ratio (applicants per position) and, when the number of programs was blank, the
+    programs from a mean size (positions per program); v2 stores both counts, computed the same way (`market_counts`),
+    so an upgraded simulation generates the same market. Values that cannot be converted stay for validation to report.
+    """
+    market = dict(data.get("market") or {})
+    try:
+        counts = market_counts(
+            market.get("n_applicants", 1000),
+            market.get("applicants_per_position", 1.08),
+            market.get("program_size_mean", 6.5),
+            market.get("n_programs"),
+        )
+    except TypeError, ValueError, ZeroDivisionError:
+        pass  # the v1 values stay, and validation reports them
+    else:
+        v1_only = ("applicants_per_position", "program_size_mean")
+        market = {key: value for key, value in market.items() if key not in v1_only} | counts
+    return {**data, "schema_version": 2, "market": market}
+
+
+# Upgrades from older schema versions, keyed by the version they upgrade from.
+UPGRADES: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {1: _upgrade_v1}
 
 
 def load_params(data: dict[str, Any] | None) -> SimulationParams:

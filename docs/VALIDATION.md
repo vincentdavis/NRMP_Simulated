@@ -1,6 +1,6 @@
 # Validation report
 
-Model 2.1, engine 2.1.0, numpy 2.5.3, oracle `matching` 1.4.3; generated 2026-09-26 by `manage.py nrmp_validate --markets 500 --misreport-markets 100 --seed 1` in 3.2 s.
+Model 2.1, engine 2.1.1, numpy 2.5.3, oracle `matching` 1.4.3; generated 2026-12-06 by `manage.py nrmp_validate --markets 500 --misreport-markets 100 --seed 1` in 2.2 s.
 
 500 random markets from seed 1 (10 to 80 applicants, 2 to 12 programs, a random choice of every stage's policies, both proposing sides): 23,099 applicants, 3,345 programs, 15,521 matches.
 

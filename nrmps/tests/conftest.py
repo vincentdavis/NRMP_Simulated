@@ -6,9 +6,9 @@ PASSWORD = "Correct-Horse-Battery-9"
 
 # Parameters for a small, fast market: 60 applicants, 50 positions, 8 programs (480 pairs), with a fixed seed.
 SMALL_PARAMS = {
-    "schema_version": 1,
+    "schema_version": 2,
     "run": {"seed": 12345},
-    "market": {"n_applicants": 60, "applicants_per_position": 1.2, "n_programs": 8},
+    "market": {"n_applicants": 60, "n_programs": 8, "n_positions": 50},
 }
 
 

@@ -28,8 +28,8 @@
     </div>
     <p class="text-sm text-base-content/70">
       A run uses the saved parameters: {{ market.applicants|intcomma }} applicants and {{ market.programs|intcomma }}
-      programs ({{ market.pairs|intcomma }} pairs; the limit is {{ max_pairs|intcomma }}). The same parameters and
-      seed always give the same results.
+      programs{% if market.positions %} with {{ market.positions|intcomma }} positions{% endif %} ({{ market.pairs|intcomma }}
+      pairs; the limit is {{ max_pairs|intcomma }}). The same parameters and seed always give the same results.
     </p>
     {% if getting_started %}{% include "nrmps/partials/_getting_started.html" %}{% endif %}
     {% if run_error %}

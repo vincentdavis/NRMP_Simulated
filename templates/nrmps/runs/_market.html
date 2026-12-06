@@ -6,7 +6,7 @@
     <p class="text-sm text-base-content/70">
       {{ metrics.market.n_applicants|intcomma }} applicants for {{ metrics.market.n_positions|intcomma }} positions in
       {{ metrics.market.n_programs|intcomma }} programs: {{ metrics.market.applicants_per_position|floatformat:3 }}
-      applicants per position (requested {{ metrics.market.requested_applicants_per_position }}). Programs have
+      applicants per position. Programs have
       {{ metrics.market.capacity.min }} to {{ metrics.market.capacity.max }} positions (median
       {{ metrics.market.capacity.median|floatformat:1 }}, mean {{ metrics.market.capacity.mean|floatformat:2 }}).
       Requested values are shown where the population was generated.

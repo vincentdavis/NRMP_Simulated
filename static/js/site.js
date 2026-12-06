@@ -1,5 +1,6 @@
 // Site-wide behaviour: toasts, the confirmation dialog, busy forms (data-busy), HTMX error reporting, sliders, the
-// unsaved-changes guard, selects that submit their form, and the display settings (theme and chart patterns).
+// market counts' ratios, the unsaved-changes guard, selects that submit their form, and the display settings (theme
+// and chart patterns).
 // Loaded on every page after htmx. Text is always inserted with textContent, never as HTML. There are no inline
 // event handlers (onchange="..."): the Content Security Policy would block them, so behaviour lives here.
 (function () {
@@ -136,6 +137,44 @@
   }
   document.addEventListener("DOMContentLoaded", () => addSliders(document));
   document.addEventListener("htmx:afterSettle", (event) => addSliders(event.target));
+
+  // --- Market counts --------------------------------------------------------------------------------------------
+  // The Market section of the parameter form shows what its three counts give (applicants per position, positions
+  // per program, pairs) and updates it as they are typed. Not with an uploaded side ([data-static]): the file sets
+  // that side's numbers.
+  function countOf(form, name) {
+    const input = form.elements.namedItem(`market__${name}`);
+    const value = input && "value" in input && input.value !== "" ? Number(input.value) : NaN;
+    return Number.isFinite(value) && value > 0 ? value : NaN;
+  }
+  function showDerived(note) {
+    const form = note.closest("form");
+    if (!form) return;
+    const n = countOf(form, "n_applicants");
+    const m = countOf(form, "n_programs");
+    const p = countOf(form, "n_positions");
+    const values = { tightness: [n / p, 2], size: [p / m, 1], pairs: [n * m, 0] };
+    note.querySelectorAll("[data-derived]").forEach((element) => {
+      const [value, digits] = values[element.dataset.derived] || [NaN, 0];
+      element.textContent = Number.isFinite(value)
+        ? value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })
+        : "–";
+    });
+  }
+  function watchMarket(root) {
+    root.querySelectorAll("[data-market-derived]:not([data-static]):not([data-market-ready])").forEach((note) => {
+      note.dataset.marketReady = "1";
+      const form = note.closest("form");
+      if (!form) return;
+      form.addEventListener("input", (event) => {
+        const name = event.target instanceof HTMLInputElement ? event.target.name : "";
+        if (name.startsWith("market__")) showDerived(note);
+      });
+      showDerived(note);
+    });
+  }
+  document.addEventListener("DOMContentLoaded", () => watchMarket(document));
+  document.addEventListener("htmx:afterSettle", (event) => watchMarket(event.target));
 
   // --- Unsaved changes ------------------------------------------------------------------------------------------
   // A form with data-dirty-guard shows its [data-dirty-indicator] once edited, and the browser asks before the page

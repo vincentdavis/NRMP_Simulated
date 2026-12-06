@@ -1,6 +1,6 @@
 # NRMP Simulated: model specification 2.1
 
-**Status: normative for `model_version = "2.1"`** (engine `2.1.x`, parameter schema v1 in `nrmps/params.py`).
+**Status: normative for `model_version = "2.1"`** (engine `2.1.x`, parameter schema v2 in `nrmps/params.py`).
 Model 2.0 was adopted by owner decision D1 on 2026-09-25; 2.1 adds the stages from applications to the match (§7–8)
 and leaves §3–6 unchanged. The Python engine (`nrmps/engine/`), the help formulas, presets and any
 browser port implement this document. Every run stores the `model_version` it used (§12.11); any change to a
@@ -85,9 +85,13 @@ $y_{j,\texttt{program\_size}}=\operatorname{std}(\log c)_j$, so it reflects the 
 
 ### 4.3 Positions and capacities
 
-**Tightness is an input.** $P=\max(1,\operatorname{round}(N/\texttt{applicants\_per\_position}))$ (NRMP 2026:
-48,050 / 44,344 ≈ 1.08). $M$ is `market.n_programs` if set, else $\max(1,\operatorname{round}(P/\texttt{program\_size\_mean}))$
-(NRMP 2026: 44,344 / 6,809 ≈ 6.5). `round` halves to even. $M\le P$ is required.
+**The market is three counts**, as the NRMP reports them: $N$ applicants (`market.n_applicants`), $M$ programs
+(`market.n_programs`) and $P$ positions (`market.n_positions`); $M\le P$ is required. Tightness and mean program size
+follow from them: $N/P$ applicants per position (NRMP 2026 Main Match: 48,050 / 44,344 ≈ 1.08) and $P/M$ positions per
+program (44,344 / 6,809 ≈ 6.5). Schema v1 set $P=\max(1,\operatorname{round}(N/\text{applicants per position}))$ and,
+without a number of programs, $M=\max(1,\operatorname{round}(P/\text{mean program size}))$ (`round` halves to even);
+loading v1 parameters stores $P$ and $M$ computed that way, so they give the same market. Uploaded applicants do not
+change $M$ or $P$.
 
 Every program gets one position; the remaining $P-M$ are spread so that $c_j\ge1$ and $\sum_j c_j=P$ exactly:
 
@@ -149,7 +153,7 @@ $\operatorname{Corr}_j(C,T_{i\cdot})=0$ for *every* applicant, not only on avera
   equal to $m_A$), $T\equiv0$ and τ is treated as 0 for that applicant (all personal weight on ε); the schema warns
   when a side has fewer than 2 attributes. $T'$ is handled the same way.
 
-**Defaults:** $\rho_A=0.6$, $\rho_P=0.7$, $\beta=0.3$, $\tau=0.5$, $\lambda=10$. In schema v1 β, τ and λ are shared by
+**Defaults:** $\rho_A=0.6$, $\rho_P=0.7$, $\beta=0.3$, $\tau=0.5$, $\lambda=10$. In schema v2 β, τ and λ are shared by
 both sides. Planned geography terms ($\gamma_A\,\mathbb 1\{\text{region}_i=\text{region}_j\}$, $\gamma_P$) are not
 part of model 2.1.
 
@@ -293,7 +297,7 @@ Computed on every run (`nrmps/engine/metrics.py` and `nrmps/engine/outcomes.py` 
 
 | Diagnostic | Definition |
 |---|---|
-| Market | N, M, P, realised and requested applicants per position, capacity summary |
+| Market | N, M, P, applicants per position, capacity summary |
 | Generation | realised vs requested moments: group shares, strength means and SDs; attribute correlations; mean weights; tier shares and quality means |
 | Consensus | mean pairwise Pearson correlation of true utilities and mean pairwise Spearman of true rankings, both sides (O(N·M) identity: with rows $z_i$ standardised over $D$ columns, the mean over pairs is $(\lVert\sum_i z_i\rVert^2-nD)/(Dn(n-1))$) |
 | Fidelity | noise SD, reliability, expected and pooled Corr(u, û), per-agent Spearman(u_i·, û_i·) mean and deciles, observed consensus |
@@ -312,7 +316,7 @@ Computed on every run (`nrmps/engine/metrics.py` and `nrmps/engine/outcomes.py` 
 | Symbol | Schema path | Default |
 |---|---|---|
 | seed, R | `run.seed`, `run.replicates`, `run.resample_population` | blank (drawn and stored), 1, false |
-| $N$, app/pos, $\bar c$, $M$ | `market.n_applicants`, `market.applicants_per_position`, `market.program_size_mean`, `market.n_programs` | 1000, 1.08, 6.5, derived (142) |
+| $N$, $M$, $P$ | `market.n_applicants`, `market.n_programs`, `market.n_positions` | 1000, 142, 926 |
 | size distribution, $\sigma_{size}$ | `market.program_size_dist`, `market.program_size_dispersion` | lognormal, 0.8 |
 | $\mu_g,\sigma_g$, shares | `applicants.groups[]` | us_md 0.44 / 0.5, us_do 0.18 / 0.35, us_img 0.09 / −1.0, non_us_img 0.25 / −1.3, other 0.04 / −0.5; SD 1 |
 | $\rho_k$, $m_P$ | `applicants.attributes[].corr_with_strength`, `.program_weight_prior` | §4.2, §4.4 |
@@ -516,7 +520,7 @@ Every run stores, next to its parameters and seed:
 |---|---|---|
 | `model_version` | `nrmps.engine.MODEL_VERSION` (`"2.1"`) | a formula, stream ID, draw recipe or numeric definition in this document changes |
 | `engine_version` | `nrmps.engine.ENGINE_VERSION` (`"2.1.x"`) | the engine code changes without changing results (the patch number), or with a new model version |
-| `schema_version` | `nrmps.params.SCHEMA_VERSION` (1) | the parameter schema changes incompatibly; older versions are upgraded on load |
+| `schema_version` | `nrmps.params.SCHEMA_VERSION` (2) | the parameter schema changes incompatibly; older versions are upgraded on load |
 | `app_version` | `version` in `pyproject.toml` | a release |
 | `git_sha` | `GIT_SHA` or Railway's `RAILWAY_GIT_COMMIT_SHA` | every deploy (empty when unknown) |
 | `numpy_version`, `python_version` | the running interpreter | an upgrade; population draws use numpy's algorithms (§12.2) |

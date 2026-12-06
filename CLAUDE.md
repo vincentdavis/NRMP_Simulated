@@ -99,8 +99,8 @@ model 2.1 (`docs/model_spec.md`). The interface says "applicant" and "program".
 ### Core Domain Models (`nrmps/models.py`)
 
 - **Simulation**: owned by a `User`; `params` holds the draft parameters (JSON of `nrmps.params.SimulationParams`,
-  schema v1; `get_params()` validates). `Simulation.objects.owned_by(user)` for access, `.with_run_summary()` for
-  lists; `lock()` takes a row lock inside `transaction.atomic()`.
+  schema v2; `load_params` upgrades older versions; `get_params()` validates). `Simulation.objects.owned_by(user)` for
+  access, `.with_run_summary()` for lists; `lock()` takes a row lock inside `transaction.atomic()`.
 - **PopulationUpload**: an uploaded CSV for one side (applicants or programs), parsed and stored as npz; runs use it
   instead of generating that side.
 - **SimulationRun**: one execution. Frozen parameters with the seed used, the parameter hash, version stamps (model,

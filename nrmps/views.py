@@ -278,7 +278,7 @@ def _size_error(params: SimulationParams, simulation: Simulation) -> str | None:
     """Return a message if the market these parameters give is above the size limit (uploads count as they are)."""
     uploads = simulation.uploads_by_side()
     n = uploads["applicants"].rows if "applicants" in uploads else params.market.n_applicants
-    m = uploads["programs"].rows if "programs" in uploads else params.n_programs(n)
+    m = uploads["programs"].rows if "programs" in uploads else params.n_programs()
     return market_size_error(n, m)
 
 
@@ -290,7 +290,8 @@ def manage_context(request: HttpRequest, sim: Simulation, **overrides) -> dict:
     except ValueError:
         params = None
     n = uploads["applicants"].rows if "applicants" in uploads else (params.market.n_applicants if params else 0)
-    m = uploads["programs"].rows if "programs" in uploads else (params.n_programs(n) if params else 0)
+    m = uploads["programs"].rows if "programs" in uploads else (params.n_programs() if params else 0)
+    p = params.n_positions() if params and "programs" not in uploads else None
     stages = get_pipeline(sim)
     context: dict[str, Any] = {
         "simulation": sim,
@@ -307,7 +308,14 @@ def manage_context(request: HttpRequest, sim: Simulation, **overrides) -> dict:
             }
             for side in Side
         ],
-        "market": {"applicants": n, "programs": m, "pairs": n * m},
+        "market": {
+            "applicants": n,
+            "programs": m,
+            "positions": p,
+            "applicants_per_position": n / p if p else None,
+            "positions_per_program": p / m if p and m else None,
+            "pairs": n * m,
+        },
         "max_pairs": max_pairs(),
         "background": settings.TASK_BACKEND == "database",
         "active_run": (active_run := sim.active_run()),
@@ -694,7 +702,7 @@ def population_upload(request, pk: int, side: str):
         other = "programs" if side == "applicants" else "applicants"
         others = sim.uploads_by_side().get(other)
         n = upload.rows if side == "applicants" else (others.rows if others else params.market.n_applicants)
-        m = upload.rows if side == "programs" else (others.rows if others else params.n_programs(n))
+        m = upload.rows if side == "programs" else (others.rows if others else params.n_programs())
         if message := market_size_error(n, m):
             raise SimulationError(message)
     except SimulationError as exc:

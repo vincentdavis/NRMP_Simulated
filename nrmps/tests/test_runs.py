@@ -10,7 +10,7 @@ from nrmps.engine.persistence import population_digest, population_from_npz
 from nrmps.engine.pipeline import run_pre_interview
 from nrmps.exceptions import SimulationError, SizeLimitError
 from nrmps.models import RunArtifact, SimulationRun, Stage
-from nrmps.params import load_params
+from nrmps.params import SCHEMA_VERSION, load_params
 from nrmps.runs import RunData, RunInProgressError, execute_run, run_now, start_run
 
 from .conftest import SMALL_PARAMS
@@ -31,7 +31,8 @@ def test_a_run_freezes_parameters_seed_and_versions(finished_run, simulation):
     assert not run.seed_was_drawn
     assert run.params == load_params(SMALL_PARAMS).to_json_data()
     assert run.params_hash == load_params(SMALL_PARAMS).params_hash()
-    assert (run.model_version, run.engine_version, run.schema_version) == (MODEL_VERSION, ENGINE_VERSION, 1)
+    versions = (run.model_version, run.engine_version, run.schema_version)
+    assert versions == (MODEL_VERSION, ENGINE_VERSION, SCHEMA_VERSION)
     assert run.numpy_version == np.__version__
     assert (run.n_applicants, run.n_programs, run.n_positions) == (60, 8, 50)
     assert run.population_source == {"applicants": "generated", "programs": "generated"}

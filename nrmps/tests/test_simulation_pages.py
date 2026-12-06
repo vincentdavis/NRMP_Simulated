@@ -93,13 +93,13 @@ def test_save_and_run_goes_to_the_new_run(auth_client, simulation):
 
 
 def test_page_shows_the_pipeline_and_warnings(auth_client, simulation):
-    data = load_params(SMALL_PARAMS | {"market": {"n_applicants": 60, "applicants_per_position": 2.5, "n_programs": 8}})
+    data = load_params(SMALL_PARAMS | {"market": {"n_applicants": 60, "n_programs": 8, "n_positions": 24}})
     simulation.set_params(data)
     simulation.save()
     body = auth_client.get(_manage(simulation)).content.decode()
     assert 'id="pipeline"' in body
     assert "Rank order lists" in body
-    assert "2.5 applicants per position is unusual" in body
+    assert "60 applicants for 24 positions is 2.50 applicants per position" in body
 
 
 # --- Runs from the page -----------------------------------------------------------------------------------------------

@@ -11,7 +11,8 @@ Agreement ($\rho$)
   same way; 0: preferences are purely personal.
 
 Applicants per position
-: Applicants divided by positions: how tight the market is. The NRMP's 2026 Main Match had about 1.08.
+: Applicants divided by positions: how tight the market is. It follows from the Applicants and Positions you set;
+  the NRMP's 2026 Main Match had about 1.08.
 
 Blocking pair
 : An applicant and a program that both rank each other above what the match gave them. A stable match has none.

@@ -67,7 +67,7 @@ def test_changing_noise_keeps_the_population_and_makes_the_later_stages_stale(fi
 
 
 def test_changing_the_market_makes_every_stage_stale(finished_run, simulation):
-    _save(simulation, market={"n_applicants": 70, "applicants_per_position": 1.2, "n_programs": 8})
+    _save(simulation, market={"n_applicants": 70, "n_programs": 8, "n_positions": 58})
     states = _stale_from(simulation, "population")
     assert states["population"][1] == "Changed since run 1: market."
     assert states["pre_interview"][1] == "Changed since run 1: the population."

@@ -2,7 +2,7 @@
 
 The JSON returned by `pipeline.run_pre_interview(...).metrics` has these parts:
 
-- `market`: N, M, P, requested and realised applicants per position, and a capacity summary.
+- `market`: N, M, P, applicants per position, and a capacity summary.
 - `generation`: realised against requested moments of the population: group shares and strength moments, attribute
   correlations with strength or quality, mean weights, tier shares and quality means, and how much of the common
   view the attributes add beyond latent quality or strength (`attribute_share_of_common`).
@@ -252,7 +252,6 @@ def market_metrics(params: SimulationParams, population: Population) -> dict[str
         "n_positions": population.n_positions,
         "n_pairs": population.n_applicants * population.n_programs,
         "applicants_per_position": population.n_applicants / population.n_positions,
-        "requested_applicants_per_position": params.market.applicants_per_position,
         "capacity": {
             "min": int(capacity.min()),
             "max": int(capacity.max()),

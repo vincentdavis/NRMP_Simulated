@@ -38,7 +38,9 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser: CommandParser) -> None:
         """Declare the options."""
-        parser.add_argument("--params", type=Path, help="JSON file of parameters (schema v1); default: the defaults.")
+        parser.add_argument(
+            "--params", type=Path, help="JSON file of parameters (schema v2; v1 is upgraded); default: the defaults."
+        )
         parser.add_argument(
             "--seed", type=int, help="Root seed; overrides run.seed; drawn at random if neither is set."
         )

@@ -15,7 +15,7 @@ from nrmps.engine.population import (
     program_size_attribute,
     validate_population,
 )
-from nrmps.params import SimulationParams
+from nrmps.params import SimulationParams, market_counts
 
 
 def _params(**groups) -> SimulationParams:
@@ -52,7 +52,7 @@ def test_quantiles():
 
 
 def test_group_sizes_and_strengths():
-    params = _params(market={"n_applicants": 20_000, "n_programs": 2000})
+    params = _params(market=market_counts(20_000, n_programs=2000))
     side = generate_applicants(params, seed=1)
     shares = np.bincount(side.group, minlength=5) / side.size
     assert shares.tolist() == pytest.approx([0.44, 0.18, 0.09, 0.25, 0.04])
@@ -65,7 +65,7 @@ def test_group_sizes_and_strengths():
 
 
 def test_attribute_correlations_follow_the_parameters():
-    side = generate_applicants(_params(market={"n_applicants": 20_000, "n_programs": 2000}), seed=2)
+    side = generate_applicants(_params(market=market_counts(20_000, n_programs=2000)), seed=2)
     for k, attribute in enumerate(SimulationParams().applicants.attributes):
         realised = np.corrcoef(side.attributes[:, k], standardise(side.strength))[0, 1]
         assert realised == pytest.approx(attribute.corr_with_strength, abs=0.02)
@@ -73,7 +73,7 @@ def test_attribute_correlations_follow_the_parameters():
 
 
 def test_program_size_attribute_is_the_standardised_log_capacity():
-    programs = generate_programs(SimulationParams(), seed=3, n_applicants=1000)
+    programs = generate_programs(SimulationParams(), seed=3)
     column = programs.keys.index("program_size")
     assert np.array_equal(programs.attributes[:, column], program_size_attribute(programs.capacity))
 
@@ -83,8 +83,8 @@ def test_program_size_attribute_is_the_standardised_log_capacity():
 
 @pytest.mark.parametrize("distribution", ["fixed", "lognormal", "shifted_multinomial"])
 def test_capacities_add_up_to_the_positions(distribution):
-    params = _params(market={"n_applicants": 5000, "program_size_dist": distribution})
-    programs = generate_programs(params, seed=4, n_applicants=5000)
+    params = _params(market=market_counts(5000) | {"program_size_dist": distribution})
+    programs = generate_programs(params, seed=4)
     assert programs.capacity.sum() == params.n_positions() == round(5000 / 1.08)
     assert programs.size == params.n_programs()
     assert programs.capacity.min() >= 1
@@ -93,14 +93,12 @@ def test_capacities_add_up_to_the_positions(distribution):
 
 
 def test_lognormal_sizes_are_right_skewed():
-    programs = generate_programs(
-        _params(market={"n_applicants": 20_000, "n_programs": 2000}), seed=5, n_applicants=20_000
-    )
+    programs = generate_programs(_params(market=market_counts(20_000, n_programs=2000)), seed=5)
     assert np.mean(programs.capacity) > np.median(programs.capacity)
 
 
 def test_realised_tightness_matches_the_request():
-    population = generate_population(_params(market={"n_applicants": 3000, "applicants_per_position": 1.25}), seed=6)
+    population = generate_population(_params(market=market_counts(3000, 1.25)), seed=6)
     assert population.n_applicants / population.n_positions == pytest.approx(1.25, abs=0.001)
 
 
@@ -174,8 +172,16 @@ def test_broken_populations_are_rejected():
             validate_population(candidate)
 
 
-def test_more_programs_than_positions_is_rejected_for_uploaded_applicants():
-    params = _params(market={"n_applicants": 1000, "n_programs": 900})
+def test_uploaded_applicants_do_not_change_the_programs():
+    params = _params(market=market_counts(1000, n_programs=900))
     few = generate_applicants(params, seed=14, n_applicants=500)
-    with pytest.raises(PopulationError, match="900 programs need at least 900 positions"):
-        generate_population(params, seed=14, applicants=few)
+    population = generate_population(params, seed=14, applicants=few)
+    assert (population.n_applicants, population.n_programs, population.n_positions) == (500, 900, 926)
+    assert np.array_equal(population.programs.capacity, generate_programs(params, seed=14).capacity)
+
+
+def test_more_programs_than_positions_is_rejected():
+    params = _params()
+    unchecked = params.model_copy(update={"market": params.market.model_copy(update={"n_programs": 1000})})
+    with pytest.raises(PopulationError, match="1,000 programs need at least 1,000 positions, but there are 926"):
+        generate_programs(unchecked, seed=14)

@@ -111,9 +111,7 @@ def test_runs_with_different_seeds_are_not_paired(finished_run, other_seed_run):
 
 
 def test_the_same_seed_with_another_population_says_so(user, finished_run):
-    bigger = run_now(
-        _other_simulation(user, market={"n_applicants": 80, "applicants_per_position": 1.2, "n_programs": 8}), user
-    )
+    bigger = run_now(_other_simulation(user, market={"n_applicants": 80, "n_programs": 8, "n_positions": 67}), user)
     shared = pairing(finished_run, bigger)
     assert shared.same_seed
     assert not shared.same_population

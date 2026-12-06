@@ -7,7 +7,7 @@ import pytest
 from django.urls import reverse
 
 from nrmps.models import PopulationUpload, SavedPreset, Simulation
-from nrmps.params import SimulationParams, load_params
+from nrmps.params import SimulationParams, load_params, market_counts
 from nrmps.pipeline import StageState, pipeline_summary
 from nrmps.presets import preset_options, resolve_preset
 
@@ -95,7 +95,7 @@ def test_the_parameters_download_and_load_back(auth_client, simulation, user):
 
 def test_a_file_without_a_seed_keeps_the_simulations_seed(auth_client, simulation):
     seed = simulation.get_params().run.seed
-    data = SimulationParams.model_validate({"market": {"n_applicants": 70, "n_programs": 8}}).to_json_data()
+    data = SimulationParams.model_validate({"market": market_counts(70, n_programs=8)}).to_json_data()
     auth_client.post(
         reverse("nrmps:params_import", kwargs={"pk": simulation.pk}), {"file": _upload(json.dumps(data).encode())}
     )

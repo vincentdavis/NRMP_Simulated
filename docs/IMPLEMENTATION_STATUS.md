@@ -496,6 +496,23 @@ down and sideways at desktop and phone width, light and dark, and checks the hea
 very long table still scrolls inside its box rather than with the page, the usual cost of a sticky header in a box
 that also scrolls sideways.
 
+**2026-12-06: the market is three counts (parameter schema v2).** The Market settings mixed a count, a ratio and a
+mean: Applicants, Applicants per position (a slider capped at 3), Programs, and Mean positions per program, which
+applied only when Programs was blank. The number of positions was never shown, so a market entered from NRMP figures
+(applicants and programs) gave positions nobody asked for, and a warning about a ratio the owner had not set. The
+Market section now takes the three numbers the NRMP reports for every specialty: applicants, programs and positions
+(`market.n_applicants`, `n_programs`, `n_positions`; programs may not exceed positions). Below them the form shows what
+they give, applicants per position and positions per program, updated as they are typed (`static/js/site.js`), with
+a link to the NRMP's Match data reports; the preview adds positions per program. The tightness warning sits on the
+derived ratio and says what follows ("at most 12% of applicants can match"), and asks whether Applicants counts
+people rather than applications. Stored parameters of schema v1 are upgraded on load with the formulas v1 used
+(`params.market_counts`), so existing simulations, presets and runs keep exactly the same market; the presets now
+name their counts. Uploaded applicants no longer change the number of positions: positions are a parameter. The
+engine's results are unchanged (the example runs' populations and results files are identical, and the validation
+report gives the same numbers); the run metrics lose "requested applicants per position", so the engine version is
+2.1.1. The NRMP publishes its reports as PDFs only, and its copyright notice asks for permission to reproduce them,
+so the app links to the reports rather than importing their numbers.
+
 **Worth a decision:** the NRMP-like market is the simulator's default, not a calibration: its match rate is 92.2%
 of applicants with a rank order list. If the public example should resemble the published figures of the Main
 Residency Match, a calibrated preset would come first (it was discussed and is not started).

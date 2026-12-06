@@ -195,17 +195,13 @@ def program_size_attribute(capacity: ArrayLike) -> F64:
     return standardise(np.log(np.asarray(capacity, dtype=np.float64)))
 
 
-def generate_programs(params: SimulationParams, seed: int, replicate: int = 0, n_applicants: int = 0) -> ProgramSide:
-    """Generate the programs (§4.1-4.4) for `n_applicants` applicants from streams POP_P, CAP and WEIGHTS_P."""
+def generate_programs(params: SimulationParams, seed: int, replicate: int = 0) -> ProgramSide:
+    """Generate the programs (§4.1-4.4) from streams POP_P, CAP and WEIGHTS_P."""
     seed = check_seed(seed)
     resample = params.run.resample_population
-    positions = params.market.n_positions(n_applicants or params.market.n_applicants)
-    m = params.market.resolved_n_programs(positions)
+    positions, m = params.market.n_positions, params.market.n_programs
     if m > positions:
-        raise PopulationError(
-            f"{m:,} programs need at least {m:,} positions, but the applicants give only {positions:,}. Use fewer "
-            "programs or fewer applicants per position."
-        )
+        raise PopulationError(f"{m:,} programs need at least {m:,} positions, but there are {positions:,}.")
     tiers = params.programs.tiers
     shares = [t.share for t in tiers] or [1.0]
     means = np.array([t.quality_mean for t in tiers] or [0.0])
@@ -250,13 +246,12 @@ def generate_population(
 ) -> Population:
     """Generate a population, or complete one whose applicants or programs were uploaded.
 
-    The number of programs and positions derives from the actual number of applicants, so uploaded applicants with
-    generated programs still give the requested tightness.
+    Generated programs have the parameters' numbers of programs and positions, also next to uploaded applicants.
     """
     if applicants is None:
         applicants = generate_applicants(params, seed, replicate)
     if programs is None:
-        programs = generate_programs(params, seed, replicate, n_applicants=applicants.size)
+        programs = generate_programs(params, seed, replicate)
     population = Population(applicants, programs)
     validate_population(population, params)
     return population

@@ -25,7 +25,7 @@ from .engine import ENGINE_VERSION, MODEL_VERSION
 from .engine.match import UNMATCHED, build_lists
 from .engine.pipeline import run_pipeline
 from .engine.validate import COUNT_CHECKS, FLAG_CHECKS, oracle_match, profitable_misreports
-from .params import SimulationParams
+from .params import SimulationParams, market_counts
 
 MISREPORT_LISTS = 65  # alternative lists tried per applicant (all of them for lists of up to 4 programs)
 MISREPORT_APPLICANTS = 80  # applicants checked per market (all of them in these markets)
@@ -109,13 +109,9 @@ def random_params(rng: np.random.Generator) -> dict[str, Any]:
     n_programs = int(rng.integers(2, min(12, int(n_applicants / 1.6)) + 1))
     tiers = pick([], [{"name": "gold", "count": int(rng.integers(1, 3)), "boost": uniform(0, 1.5)}])
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "run": {"seed": int(rng.integers(2**62))},
-        "market": {
-            "n_applicants": n_applicants,
-            "applicants_per_position": applicants_per_position,
-            "n_programs": n_programs,
-        },
+        "market": market_counts(n_applicants, applicants_per_position, n_programs=n_programs),
         "prefs": {"applicant_pref_correlation": uniform(0, 1), "program_pref_correlation": uniform(0, 1)},
         "info": {
             "applicant_pre_noise_sd": uniform(0, 1.5),

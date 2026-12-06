@@ -14,7 +14,7 @@ from nrmps.presets import PRESETS, _merge, preset_params
 
 # Without the limits: every applicant applies everywhere, and every program can interview every applicant.
 NO_LIMITS = {
-    "market": {"n_applicants": 60, "applicants_per_position": 1.2, "n_programs": 8},
+    "market": {"n_applicants": 60, "n_programs": 8, "n_positions": 50},
     "apps": {"strategy": "all"},
     "invites": {"interviews_per_position": 30, "rounds": 1},
     "interview": {"applicant_cap": 50},

@@ -1,14 +1,14 @@
 {
-  "duration_ms": 4,
+  "duration_ms": 3,
   "fingerprints": {
-    "applications": "a1f330202a8f714e6b9454f95e2736cb39cac4f3e5b4a2425ea6046749222790",
-    "interviews": "83d4bb51255fbe6a509f21e4d550adada9ef4af8843f70b2574b275061c9bf39",
-    "invitations": "0752e4982ecc7dc57f1906956d0a8cf3ae57cdffb3a8104831706c3e79583b27",
-    "match": "ea5fa60a10af366ade88ebe4a0c0ef634c190cd2343e9691b59d4160e034502e",
-    "population": "fba9e87f1e333cb560d93a5fd3d6eee144d4654ee2df59787ee2cb54fa99fcb8",
-    "pre_interview": "16268a540efa24bd7d31a14fa3d698f9b17eb29c402f1c9457fc5f789b07cd56",
-    "rank_lists": "19e6242542895ce0c333254c274f722c25b8d072d35d95c9561980748e7a37d8",
-    "signals": "65ebdb63976cd9cafa424067c769b24c54ead0410a916aa3bcfdccb3692baf29"
+    "applications": "da134e58cd592dffeef42c684416dcd8d4abbd2781ad43fc452ba9b29232f27d",
+    "interviews": "003f034d9bafe87b0113dca956075687e62dd9abba847cbbc338a99bfc9a2599",
+    "invitations": "6295e96b4620bcad0fa325385693e8fba72947a02f967e5da9c5534858014f70",
+    "match": "804e957757344430bb92c376e1df17d959ec780e52c731c8c4fa670adaa84e62",
+    "population": "d528c9f0d0702fd8264505b43bc90797304bb2a751bdaca67f40498e402f11d8",
+    "pre_interview": "116a4a2ab50b68f4b51fcac50b10b5cd12b8a9797e6136d84fdf97d104904cf2",
+    "rank_lists": "06c685d7675255b3d22c5d1869b5eebc5a60e31d616a07e7a6f7b1b54bbfa6d1",
+    "signals": "18ee0207022401f4af0c9bf0089a2b89add5c7a313b421b855a2fdc13894dd20"
   },
   "metrics": {
     "applicants": {
@@ -386,8 +386,7 @@
       "n_applicants": 60,
       "n_pairs": 480,
       "n_positions": 50,
-      "n_programs": 8,
-      "requested_applicants_per_position": 1.2
+      "n_programs": 8
     },
     "outcomes": {
       "by_group": [
@@ -614,9 +613,9 @@
       }
     }
   },
-  "params_hash": "9a7b1c371c61b594274b5061dd73493be543e10452f0099c84af532ad191752c",
+  "params_hash": "8c109c95d4f222800f72c78b91b3e6cd59380089de1f63ba8fcad1c53e867a64",
   "population_digest": "79557f0ec40e6645eb6a48fed628defbc01cda8482418f449122fdc5f18fcfc3",
-  "saved_at": "2026-10-06T03:17:24+00:00",
+  "saved_at": "2026-12-06T19:17:41+00:00",
   "seed": 2026,
   "stages": [
     {
@@ -677,17 +676,17 @@
         "blocking_pairs": 0,
         "matched": 50
       },
-      "duration_ms": 1,
+      "duration_ms": 0,
       "stage": "match"
     }
   ],
   "stamps": {
     "app_version": "0.1.0",
-    "engine_version": "2.1.0",
+    "engine_version": "2.1.1",
     "git_sha": "",
     "model_version": "2.1",
     "numpy_version": "2.5.3",
-    "python_version": "3.14.2",
-    "schema_version": 1
+    "python_version": "3.14.10",
+    "schema_version": 2
   }
 }

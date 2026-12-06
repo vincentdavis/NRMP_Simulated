@@ -1,14 +1,14 @@
 {
-  "duration_ms": 74,
+  "duration_ms": 67,
   "fingerprints": {
-    "applications": "544a119b902c8d28f8f2e1ffa34056f46da946627729bcbc6f88041c110cb04f",
-    "interviews": "90805c5c72a3e330810ed2de4d65130073fc50b696627c2e32d6518d8a45a26a",
-    "invitations": "5baaf736b365c3cb6ea1011d0e32cfc8855ca6ca7b38619a3b712c4a45f10f00",
-    "match": "300813f9e00548618aa93436f79d4b1226ace6da77efab6b3f233ab7003d58a0",
-    "population": "bc7806ec79b62589656d369b6b603cc859b9ef2ba13333b3c5c9f04cf92c85af",
-    "pre_interview": "9568bda4c8cb23a57997a4ea29fd1e9196280d6c66a6b19c5b5e39e3432a83fb",
-    "rank_lists": "32ef8b33f8189410be108d7a0ce9899885927a22be86dcdf65557335ac74764a",
-    "signals": "7905f30d316dfad2dfb3789476c706cabf1df49bea6d7294a45550ef0c8852f3"
+    "applications": "5059736043f4fbb1bb3bf12d264493ba713ed7afb41f8c00a75f3492dbfeb7b2",
+    "interviews": "df2f8e7699690136d23fe4d5770723507988a79d95878dfe297fd54721c39d64",
+    "invitations": "7e92fbe67e3a79a2917723981dc09c546bb6fe8292fb8f9662154dc574682d34",
+    "match": "14b4164b5863037ef83c51265c71c06b8f55d917927f2941a04871b9e7d964d2",
+    "population": "b79540df5375c9b26feed119c7e0860c8094f030dd57ccc846b711231fde7aea",
+    "pre_interview": "731cb53d03a7deca259870c68eeb13645ce7ba2fd6ef4aeafc70261f3894f9ff",
+    "rank_lists": "ad8fb66c90c3e95d964fcb2a0e54d7a082c06fe43289e986b1a274a53a42bf83",
+    "signals": "7ef34daa22645da3b67cbe17c13577b25233b2c19b617d7147a8d3502b65e611"
   },
   "metrics": {
     "applicants": {
@@ -386,8 +386,7 @@
       "n_applicants": 1000,
       "n_pairs": 142000,
       "n_positions": 926,
-      "n_programs": 142,
-      "requested_applicants_per_position": 1.08
+      "n_programs": 142
     },
     "outcomes": {
       "by_group": [
@@ -586,7 +585,7 @@
       "agents_with_taste": 142,
       "consensus": {
         "observed_utility_correlation": 0.5612676272076483,
-        "true_rank_correlation": 0.6887663690372708,
+        "true_rank_correlation": 0.688766369037271,
         "true_utility_correlation": 0.7007690491116448
       },
       "fidelity": {
@@ -614,9 +613,9 @@
       }
     }
   },
-  "params_hash": "4f847eb3ee9d235859d6ff027cd22c2aa95b28702d8c30c9f34202227f3db10f",
+  "params_hash": "c25452e928e70ed89e3107c74c27ce21d5584b7fdd75287ae6ba0b425c1151d3",
   "population_digest": "f44d6508d12cb5d3341f7660c022025e7e0e50a8a7fde4c75844450d8abc8759",
-  "saved_at": "2026-10-06T03:17:24+00:00",
+  "saved_at": "2026-12-06T19:17:41+00:00",
   "seed": 2026,
   "stages": [
     {
@@ -625,14 +624,14 @@
         "positions": 926,
         "programs": 142
       },
-      "duration_ms": 1,
+      "duration_ms": 0,
       "stage": "population"
     },
     {
       "counts": {
         "pairs": 142000
       },
-      "duration_ms": 45,
+      "duration_ms": 41,
       "stage": "pre_interview"
     },
     {
@@ -654,14 +653,14 @@
         "interviews": 8203,
         "invitations": 13969
       },
-      "duration_ms": 12,
+      "duration_ms": 11,
       "stage": "invitations"
     },
     {
       "counts": {
         "interviews": 8203
       },
-      "duration_ms": 3,
+      "duration_ms": 2,
       "stage": "interviews"
     },
     {
@@ -677,17 +676,17 @@
         "blocking_pairs": 0,
         "matched": 886
       },
-      "duration_ms": 7,
+      "duration_ms": 6,
       "stage": "match"
     }
   ],
   "stamps": {
     "app_version": "0.1.0",
-    "engine_version": "2.1.0",
+    "engine_version": "2.1.1",
     "git_sha": "",
     "model_version": "2.1",
     "numpy_version": "2.5.3",
-    "python_version": "3.14.2",
-    "schema_version": 1
+    "python_version": "3.14.10",
+    "schema_version": 2
   }
 }

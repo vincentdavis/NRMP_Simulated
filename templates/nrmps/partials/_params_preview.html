@@ -10,7 +10,8 @@
     <div><dt class="text-base-content/70">Programs</dt><dd class="tabular-nums font-medium">{{ preview.programs|intcomma }}{% if preview.sources.programs == "uploaded" %} (uploaded){% endif %}</dd></div>
     {% if preview.positions %}
       <div><dt class="text-base-content/70">Positions</dt><dd class="tabular-nums font-medium">{{ preview.positions|intcomma }}</dd></div>
-      <div><dt class="text-base-content/70">Applicants per position</dt><dd class="tabular-nums font-medium">{{ preview.applicants_per_position|floatformat:3 }}</dd></div>
+      <div><dt class="text-base-content/70">Applicants per position</dt><dd class="tabular-nums font-medium">{{ preview.applicants_per_position|floatformat:2 }}</dd></div>
+      <div><dt class="text-base-content/70">Positions per program</dt><dd class="tabular-nums font-medium">{{ preview.positions_per_program|floatformat:1 }}</dd></div>
       <div><dt class="text-base-content/70">Interview slots</dt><dd class="tabular-nums font-medium">{{ preview.interview_slots|intcomma }}</dd></div>
     {% endif %}
     <div><dt class="text-base-content/70">Applications each</dt><dd class="tabular-nums font-medium">{{ preview.applications|intcomma }}</dd></div>

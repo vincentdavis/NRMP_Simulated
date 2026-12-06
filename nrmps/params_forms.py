@@ -19,7 +19,7 @@ from pydantic import BaseModel
 from pydantic import ValidationError as PydanticValidationError
 from pydantic_core import ErrorDetails, PydanticUndefined
 
-from .params import KEY_HELP, ParamField, SimulationParams, iter_fields, list_fields
+from .params import KEY_HELP, SCHEMA_VERSION, ParamField, SimulationParams, iter_fields, list_fields
 
 SEP = "__"
 
@@ -291,7 +291,7 @@ class ParamsForm:
         results = [self.scalars.is_valid(), *(formset.is_valid() for formset in self.formsets.values())]
         if not all(results):
             return False
-        data: dict[str, Any] = {"schema_version": 1}
+        data: dict[str, Any] = {"schema_version": SCHEMA_VERSION}
         for name, spec in ScalarForm.specs.items():
             _set(data, spec.path, self.scalars.cleaned_data[name])
         for path, formset in self.formsets.items():

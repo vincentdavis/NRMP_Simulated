@@ -15,7 +15,7 @@ import numpy as np
 from .engine.population import PopulationError, generate_capacities
 from .limits import market_size_error, max_pairs
 from .models import PopulationUpload
-from .params import ParamWarning, SimulationParams
+from .params import ParamWarning, SimulationParams, tightness_warning
 from .params_forms import IMPLEMENTED_SECTIONS
 
 WIDTH, HEIGHT = 240, 56  # the SVG viewBox of every picture
@@ -42,6 +42,7 @@ class MarketPreview:
     programs: int
     positions: int | None
     applicants_per_position: float | None
+    positions_per_program: float | None
     pairs: int
     max_pairs: int
     size_error: str | None
@@ -103,8 +104,8 @@ def market_preview(params: SimulationParams, uploads: dict[str, PopulationUpload
     """Return what `params` give, with the uploaded sides (if any) in place of generated ones."""
     upload_a, upload_p = uploads.get("applicants"), uploads.get("programs")
     applicants = upload_a.rows if upload_a else params.market.n_applicants
-    positions = None if upload_p else params.n_positions(applicants)
-    programs = upload_p.rows if upload_p else params.n_programs(applicants)
+    positions = None if upload_p else params.n_positions()
+    programs = upload_p.rows if upload_p else params.n_programs()
     slots = None if positions is None else math.ceil(params.invites.interviews_per_position * positions - 1e-9)
     applications = programs if params.apps.strategy == "all" else min(programs, round(params.apps.mean))
     pictures = []
@@ -124,11 +125,16 @@ def market_preview(params: SimulationParams, uploads: dict[str, PopulationUpload
         if positions is not None and (capacity := _capacity_picture(params, programs, positions)) is not None:
             pictures.append(capacity)
     implemented = set(IMPLEMENTED_SECTIONS)
+    # The tightness warning counts uploaded applicants as they are.
+    warnings = [w for w in params.warnings() if w.path.split(".")[0] in implemented and w.path != "market.n_positions"]
+    if positions is not None and (note := tightness_warning(applicants, positions)):
+        warnings.insert(0, ParamWarning("market.n_positions", note))
     return MarketPreview(
         applicants=applicants,
         programs=programs,
         positions=positions,
         applicants_per_position=None if positions is None else applicants / positions,
+        positions_per_program=None if positions is None else positions / programs,
         pairs=applicants * programs,
         max_pairs=max_pairs(),
         size_error=market_size_error(applicants, programs),
@@ -140,6 +146,6 @@ def market_preview(params: SimulationParams, uploads: dict[str, PopulationUpload
             "applicants": "uploaded" if upload_a else "generated",
             "programs": "uploaded" if upload_p else "generated",
         },
-        warnings=[w for w in params.warnings() if w.path.split(".")[0] in implemented],
+        warnings=warnings,
         pictures=pictures,
     )
