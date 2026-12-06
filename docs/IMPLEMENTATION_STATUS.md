@@ -595,6 +595,15 @@ ties, statistics against numpy with hypothesis, shading, chips, the HTMX respons
 tests in `nrmps/tests/e2e/test_tables.py` (typing, filters, Back and Forward, sorting and paging without a reload,
 the switch remembered, a phone screen, axe in light and dark with shading on, a visitor on an example).
 
+**2026-12-06: the lists download as filtered.** Beside the count, **Download these rows (CSV)** saves the rows that
+pass the filters, every page, in the list's order (`applicants_table.csv`, `programs_table.csv`: the same query as
+the list, without the page). The columns are the list's: number, name, group or tier, outcome or fill, first choice,
+the program matched to, every number column, attribute and weight, with the keys of the address as headers and
+numbers written exactly (`tables.csv_lines`). The link follows each filter (swapped in out of band). The group and
+tier columns are now always part of a list, so a run with one group still has it in the file; a column with one
+value is simply not offered as a filter. The population download in the upload format is unchanged. At 60,000
+applicants the whole list (14 MB) streams in 0.6 s, about as long as the population file.
+
 **Worth a decision:** the NRMP-like market is the simulator's default, not a calibration: its match rate is 92.2%
 of applicants with a rank order list. If the public example should resemble the published figures of the Main
 Residency Match, a calibrated preset would come first (it was discussed and is not started).

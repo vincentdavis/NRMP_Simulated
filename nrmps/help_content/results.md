@@ -126,7 +126,8 @@ by any column. **Search by name** keeps the rows whose name contains what you ty
 leave either empty), the values of a column such as the group, the tier or the outcome, or a name that the first
 choice or the match shows. The filters run on every row, not only the page in view; the count above the table says how
 many pass, each filter in force shows as a link that removes it, and the address keeps them, so a filtered list can
-be bookmarked or shared, and Back returns to the previous filters.
+be bookmarked or shared, and Back returns to the previous filters. **Download these rows** beside the count saves the
+rows that pass, every page, in the list's order, as CSV with the list's columns ([CSV files](/help/csv/)).
 
 **Column statistics** gives the minimum, mean and maximum of each number column, attribute and weight over the rows
 that pass the filters, and how many have each group, tier or outcome: filter to the unmatched applicants, for
@@ -189,6 +190,7 @@ bars and areas, for colour-blind readers and printing.
 ## Downloads
 
 Every run's parameters (with the seed) and diagnostics download as JSON, and its population as CSV in the upload
-format, so it can be reproduced or uploaded elsewhere. The match (one row per applicant), the programs' results and
+format, so it can be reproduced or uploaded elsewhere; the applicants and programs lists download as they are
+filtered and sorted. The match (one row per applicant), the programs' results and
 every application (from signal to match, with both sides' true, pre-interview, realised and post-interview values)
 download as CSV; see [CSV files](/help/csv/).

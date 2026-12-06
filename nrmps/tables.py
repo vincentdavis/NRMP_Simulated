@@ -13,11 +13,12 @@ shared, and Back returns to the previous one:
 
 Attribute and weight columns are keyed "attr_<name>" and "weight_<name>" (their names are lowercase identifiers,
 `params.KEY_PATTERN`). A value that does not parse is left out and reported (`TableQuery.problems`), never an error.
-The statistics (minimum, mean, maximum) and the shading scale of each column are those of the filtered rows.
+The statistics (minimum, mean, maximum) and the shading scale of each column are those of the filtered rows. The
+same query downloads the filtered rows, in their order, as CSV (`csv_lines`).
 """
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Any
@@ -28,6 +29,7 @@ from numpy.typing import NDArray
 
 from .engine.numeric import quantiles
 from .engine.pipeline import SideResult
+from .population_csv import plain_csv_lines
 from .runs import RunData
 
 SHADE_STEPS = 5  # shading steps of a column, from its minimum to its maximum (styles.css: .shade-1 to .shade-5)
@@ -84,6 +86,11 @@ class ChoiceColumn:
     codes: I64  # one per row: the index of its value in `choices`
     choices: tuple[tuple[str, str], ...]  # (value in the URL, label)
     help: str = ""
+
+    @property
+    def filters(self) -> bool:
+        """Return whether the column can narrow the rows (it has more than one value); the CSV has it anyway."""
+        return len(self.choices) > 1
 
 
 @dataclass(frozen=True, eq=False)
@@ -278,7 +285,7 @@ def choice_counts(table: Table, rows: I64) -> list[dict[str, Any]]:
     """Return, per choice column with more than one value, how many of `rows` have each value."""
     summaries = []
     for choice in table.choices:
-        if len(choice.choices) < 2:
+        if not choice.filters:
             continue
         counts = np.bincount(choice.codes[rows], minlength=len(choice.choices))
         total = max(int(rows.size), 1)
@@ -357,6 +364,7 @@ def form_fields(table: Table, state: TableQuery) -> dict[str, Any]:
                 ],
             }
             for choice in table.choices
+            if choice.filters
         ],
         "texts": [{"column": column, "value": state.fields.get(column.key, "")} for column in table.texts],
         "sections": [
@@ -378,6 +386,52 @@ def form_fields(table: Table, state: TableQuery) -> dict[str, Any]:
         ],
         "search": state.fields.get("q", ""),
     }
+
+
+def download_query(query: QueryDict) -> str:
+    """Return the query of the list's CSV download: its filters, search and sort, without the page."""
+    kept = query.copy()
+    for name in ("page", "page_size"):
+        kept.pop(name, None)
+    return kept.urlencode()
+
+
+def _cells(column: NumberColumn, values: F64) -> list[str]:
+    """Return a number column's values as CSV cells: whole numbers as such, others exactly, empty without a value."""
+    if column.integer:
+        return ["" if math.isnan(value) else str(int(value)) for value in values.tolist()]
+    return ["" if math.isnan(value) else repr(value) for value in values.tolist()]
+
+
+def csv_lines(table: Table, rows: I64) -> Iterator[str]:
+    """Yield `rows` (in that order) as CSV lines, header first: the row number, the name, then every column.
+
+    The headers are the columns' keys in the URL query (group, outcome, first_choice, strength, match_rank,
+    attr_research ...); choices are written as in the query (us_md, matched, no_list), numbers exactly.
+    """
+    names = table.search.texts()
+    choices = [[choice.choices[code][0] for code in choice.codes[rows].tolist()] for choice in table.choices]
+    texts = [column.texts() for column in table.texts]
+    numbers = [_cells(column, column.values[rows]) for column in table.numbers]
+    header = [
+        "number",
+        "name",
+        *(choice.key for choice in table.choices),
+        *(column.key for column in table.texts),
+        *(column.key for column in table.numbers),
+    ]
+
+    def body() -> Iterator[list[str]]:
+        for position, row in enumerate(rows.tolist()):
+            yield [
+                str(row + 1),
+                names[row],
+                *(values[position] for values in choices),
+                *(values[row] for values in texts),
+                *(values[position] for values in numbers),
+            ]
+
+    return plain_csv_lines(header, body())
 
 
 def clear_query(query: QueryDict) -> str:
@@ -425,10 +479,8 @@ def applicant_table(data: RunData, results: SideResult, program_results: SideRes
         NumberColumn("strength", "Strength", _floats(a.strength), 3, help="applicants.strength"),
         NumberColumn("percentile", "Percentile", quantiles(a.strength) * 100, 0, help="applicants.percentile"),
     ]
-    choices = []
-    if len(a.group_names) > 1:
-        groups = tuple((name, name) for name in a.group_names)
-        choices.append(ChoiceColumn("group", "Group", a.group.astype(np.int64), groups, "applicants.group"))
+    groups = tuple((name, name) for name in a.group_names)
+    choices = [ChoiceColumn("group", "Group", a.group.astype(np.int64), groups, "applicants.group")]
     first = results.first_choice
     texts = [
         TextColumn("first_choice", "First choice", lambda: [p.name(int(j)) for j in first], "applicants.first_choice")
@@ -498,10 +550,8 @@ def program_table(data: RunData, applicant_results: SideResult, results: SideRes
         NumberColumn("percentile", "Percentile", quantiles(p.quality) * 100, 0, help="programs.percentile"),
         _count("capacity", "Positions", p.capacity, "programs.capacity"),
     ]
-    choices = []
-    if len(p.tier_names) > 1:
-        tiers = tuple((name, name) for name in p.tier_names)
-        choices.append(ChoiceColumn("tier", "Tier", p.tier.astype(np.int64), tiers, "programs.tier"))
+    tiers = tuple((name, name) for name in p.tier_names)
+    choices = [ChoiceColumn("tier", "Tier", p.tier.astype(np.int64), tiers, "programs.tier")]
     first = results.first_choice
     texts = [
         TextColumn("first_choice", "First choice", lambda: [a.name(int(i)) for i in first], "programs.first_choice")

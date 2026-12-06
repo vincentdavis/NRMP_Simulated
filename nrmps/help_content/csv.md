@@ -42,6 +42,14 @@ Please use made-up or anonymised data only (see the [terms](/terms/)).
 : One row per program: tier, quality, positions, applications and signals received, invitations, interviews, list
   length and positions filled.
 
+`applicants_table.csv` and `programs_table.csv`
+: The applicants or programs list as it is filtered and sorted (from **Download these rows** beside its count): every
+  row that passes the filters, all pages, in the list's order. Columns: the row's number and name, the group (or
+  tier), the outcome (or whether the program filled), the first choice and the program matched to, then every number
+  column, attribute (`attr_...`) and weight (`weight_...`). Headers and values are those of the list's address, so
+  `match_rank` is the choice the applicant matched (empty when unmatched) and `popularity` counts the other side's
+  members who rank this one first before interviews.
+
 `applications.csv`
 : One row per application: the applicant's pre-interview rank of the program, reach/target/safety (portfolio
   strategy), the signal, the invitation wave, whether the interview took place, both sides' true utility,
