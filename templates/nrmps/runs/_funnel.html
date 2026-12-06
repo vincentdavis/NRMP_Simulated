@@ -14,7 +14,7 @@
       <div class="mt-4 max-w-3xl">{% chart_figure charts.interviews "interviews" "bars" table="interviews" height="h-64" x_label="Interviews" y_label="Applicants" %}</div>
     {% endif %}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="overflow-x-auto">
+      <div class="table-scroll self-start" tabindex="0" role="region" aria-label="Per applicant, on average">
         <table class="table table-sm">
           <caption class="text-left font-semibold">Per applicant, on average</caption>
           <tbody>

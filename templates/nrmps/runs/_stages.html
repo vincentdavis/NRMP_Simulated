@@ -7,7 +7,7 @@
 <section id="run-stages" class="card bg-base-100 shadow-xl mb-6" aria-labelledby="stages-title"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
   <div class="card-body">
     <h2 id="stages-title" class="card-title">Stages</h2>
-    <div class="overflow-x-auto">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Stages of this run">
       <table class="table table-sm">
         <thead><tr><th scope="col">Stage</th><th scope="col">Status</th><th scope="col" class="text-right">Time</th><th scope="col">Result</th></tr></thead>
         <tbody>

@@ -101,8 +101,8 @@
       down or had reached their interview cap.
     </p>
     {% include "nrmps/components/page_size.html" %}
-    <div class="overflow-x-auto">
-      <table class="table table-zebra table-sm">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="{% if applicant %}Programs applied to{% else %}Applicants{% endif %}, stage by stage">
+      <table class="table table-zebra table-sm table-pin-col-2">
         <thead>
           <tr>
             {% sort_th "index" "#" "right" %}
@@ -133,6 +133,8 @@
               <td class="text-right tabular-nums">{{ row.their_list_rank|default_if_none:"" }}</td>
               <td>{% if row.matched %}<span class="badge badge-success badge-sm">Matched</span>{% endif %}</td>
             </tr>
+          {% empty %}
+            <tr><td colspan="11" class="text-base-content/70">{% if applicant %}This applicant applied to no program.{% else %}No applicant applied to this program.{% endif %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -150,8 +152,8 @@
       {% if not has_their_ranks %}The other side's ranks are not shown: this market is too large to recompute them for a page.{% endif %}
     </p>
     {% include "nrmps/components/page_size.html" %}
-    <div class="overflow-x-auto">
-      <table class="table table-zebra table-sm">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="{% if applicant %}Every program{% else %}Every applicant{% endif %} before interviews">
+      <table class="table table-zebra table-sm table-pin-col-2">
         <thead>
           <tr>
             {% sort_th "index" "#" "right" %}
@@ -184,6 +186,8 @@
                 <td class="text-right tabular-nums">{{ row.their_pre_rank }}</td>
               {% endif %}
             </tr>
+          {% empty %}
+            <tr><td colspan="{% if has_their_ranks %}10{% else %}8{% endif %}" class="text-base-content/70">No rows on this page.</td></tr>
           {% endfor %}
         </tbody>
       </table>

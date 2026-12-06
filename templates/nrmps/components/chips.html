@@ -1,5 +1,5 @@
 {% comment %}Named numbers as small labelled chips, e.g. research 0.53 (parameters: items, a list of (name, value); places).{% endcomment %}
-<div class="flex flex-wrap gap-1">
+<div class="flex flex-wrap gap-1 w-max max-w-96">
   {% for key, value in items %}
     <span class="badge badge-outline badge-sm whitespace-nowrap">{{ key }} <span class="tabular-nums">{{ value|floatformat:places }}</span></span>
   {% empty %}

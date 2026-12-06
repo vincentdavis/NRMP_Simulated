@@ -24,7 +24,7 @@
 
               {% if model.fields %}
                 <h4 class="text-lg font-semibold mt-4 mb-2">Fields</h4>
-                <div class="overflow-x-auto">
+                <div class="table-scroll" tabindex="0" role="region" aria-label="Fields of {{ model.name }}">
                   <table class="table table-sm">
                     <thead>
                       <tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Description</th></tr>

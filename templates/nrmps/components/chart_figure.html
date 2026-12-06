@@ -48,7 +48,8 @@
   {% if table and chart.rows %}
     <details class="collapse collapse-arrow bg-base-200 mt-2">
       <summary class="collapse-title text-sm font-medium">The numbers</summary>
-      <div class="collapse-content overflow-x-auto" tabindex="0" role="region" aria-label="{{ entry.title }}: the numbers">
+      <div class="collapse-content">
+       <div class="table-scroll" tabindex="0" role="region" aria-label="{{ entry.title }}: the numbers">
         <table class="table table-xs">
           {% if table == "histogram" %}
             <thead><tr><th scope="col" class="text-right">From</th><th scope="col" class="text-right">To</th><th scope="col" class="text-right">Count</th>{% if chart.deviation is not None %}<th scope="col" class="text-right">Requested</th>{% endif %}</tr></thead>
@@ -231,6 +232,7 @@
             </tbody>
           {% endif %}
         </table>
+       </div>
       </div>
     </details>
   {% endif %}

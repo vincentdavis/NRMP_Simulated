@@ -44,8 +44,8 @@
         </div>
       </form>
       {% include "nrmps/components/page_size.html" %}
-      <div class="overflow-x-auto">
-        <table class="table table-zebra table-sm">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Every application">
+        <table class="table table-zebra table-sm table-pin-col-1">
           <thead>
             <tr>
               {% sort_th "applicant" "Applicant" help="applications.applicant" %}
@@ -73,7 +73,7 @@
                 <td>{% if row.matched %}<span class="badge badge-success badge-sm">Matched</span>{% endif %}</td>
               </tr>
             {% empty %}
-              <tr><td colspan="9">No application matches these filters.</td></tr>
+              <tr><td colspan="9" class="text-base-content/70">No application matches these filters.</td></tr>
             {% endfor %}
           </tbody>
         </table>

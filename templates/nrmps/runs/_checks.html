@@ -2,7 +2,8 @@
 {% comment %}The checks of a run's match (nrmps/engine/validate.py). Context: outcome_views.{% endcomment %}
     <details class="collapse collapse-arrow bg-base-200">
       <summary class="collapse-title font-medium">How this match was checked</summary>
-      <div class="collapse-content overflow-x-auto" tabindex="0" role="region" aria-label="Checks of this match">
+      <div class="collapse-content">
+       <div class="table-scroll" tabindex="0" role="region" aria-label="Checks of this match">
         <table class="table table-sm">
           <thead><tr><th scope="col">Check</th><th scope="col" class="text-right">Result</th></tr></thead>
           <tbody>
@@ -16,6 +17,7 @@
             {% endfor %}
           </tbody>
         </table>
+       </div>
         <p class="text-xs text-base-content/70 mt-2">
           The last two checks run when <em>Compare both sides proposing</em> is on in the match settings. The engine is
           also checked on hundreds of random markets against an independent solver (docs/VALIDATION.md).

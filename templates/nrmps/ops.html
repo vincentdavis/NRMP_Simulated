@@ -35,8 +35,9 @@
     </section>
 
     <section class="card bg-base-100 shadow-xl" aria-labelledby="days-title">
-      <div class="card-body overflow-x-auto">
+      <div class="card-body">
         <h2 id="days-title" class="card-title">Runs per day</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Runs per day">
         <table class="table table-sm">
           <thead><tr><th scope="col">Day</th><th scope="col" class="text-right">Runs</th><th scope="col" class="text-right">Failed</th><th scope="col" class="text-right">Pairs</th></tr></thead>
           <tbody>
@@ -47,12 +48,14 @@
             {% endfor %}
           </tbody>
         </table>
+        </div>
       </div>
     </section>
 
     <section class="card bg-base-100 shadow-xl" aria-labelledby="users-title">
-      <div class="card-body overflow-x-auto">
+      <div class="card-body">
         <h2 id="users-title" class="card-title">Quota use, last 24 hours</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Quota use, last 24 hours">
         <table class="table table-sm">
           <thead><tr><th scope="col">Account</th><th scope="col" class="text-right">Runs</th><th scope="col" class="text-right">Pairs</th></tr></thead>
           <tbody>
@@ -63,12 +66,14 @@
             {% endfor %}
           </tbody>
         </table>
+        </div>
       </div>
     </section>
 
     <section class="card bg-base-100 shadow-xl" aria-labelledby="largest-title">
-      <div class="card-body overflow-x-auto">
+      <div class="card-body">
         <h2 id="largest-title" class="card-title">Largest runs</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Largest runs">
         <table class="table table-sm">
           <thead><tr><th scope="col">Run</th><th scope="col">Owner</th><th scope="col" class="text-right">Pairs</th><th scope="col" class="text-right">Time</th></tr></thead>
           <tbody>
@@ -79,6 +84,7 @@
             {% endfor %}
           </tbody>
         </table>
+        </div>
       </div>
     </section>
 

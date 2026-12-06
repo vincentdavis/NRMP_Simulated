@@ -482,6 +482,20 @@ afterwards, or `uv sync --locked` fails in CI and in the Docker build. Checked: 
 deploy checks, the example runs (`nrmp_examples --check`), and that parameters stored under the old pydantic still
 validate with the same hash and stage fingerprints.
 
+**2026-12-06: tables keep their header in view.** On the long lists (applicants, programs, every application, one
+agent's stages and pre-interview views, the simulation list) the header row scrolled away with the rows. Every data
+table now sits in a `.table-scroll` box (`theme/static_src/src/styles.css`): it scrolls both ways, is at most three
+quarters of the screen high, and its header is sticky inside it with an opaque background in both themes (the grey
+"The numbers" panels included). The name column stays at the left when a wide table scrolls sideways
+(`.table-pin-col-1` / `-2`; the "#" column slides under it). Every box is a keyboard-scrollable region with a label,
+rows highlight on hover, and the attribute and weight chips of the lists sit on one line, so a row is one line high
+instead of three. The lists say so when a page has no rows. The same boxes hold the summary's tables, the Match
+tab's group tables, the comparison, ops, recent runs, the parameter lists of the form and the guide's reference
+tables; tables side by side in a grid keep their own height. A browser test scrolls the NRMP-like example's applicants
+down and sideways at desktop and phone width, light and dark, and checks the header and the names stay in view. A
+very long table still scrolls inside its box rather than with the page, the usual cost of a sticky header in a box
+that also scrolls sideways.
+
 **Worth a decision:** the NRMP-like market is the simulator's default, not a calibration: its match rate is 92.2%
 of applicants with a rank order list. If the public example should resemble the published figures of the Main
 Residency Match, a calibrated preset would come first (it was discussed and is not started).

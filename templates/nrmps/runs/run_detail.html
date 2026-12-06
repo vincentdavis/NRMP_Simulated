@@ -100,8 +100,8 @@
             </dl>
             {% for table in group.lists %}
               {% if table.rows %}
-                <div class="overflow-x-auto">
-                  <table class="table table-xs mt-2">
+                <div class="table-scroll mt-2" tabindex="0" role="region" aria-label="{{ table.title }}">
+                  <table class="table table-xs">
                     <caption class="text-left text-sm">{{ table.title }}</caption>
                     <thead><tr>{% for column in table.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
                     <tbody>{% for row in table.rows %}<tr>{% for value in row %}<td class="tabular-nums">{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>

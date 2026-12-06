@@ -8,7 +8,7 @@
         {{ section.title }}{% if not section.implemented %} <span class="badge badge-outline badge-sm">Not used yet</span>{% endif %}
       </h3>
       {% if section.rows %}
-        <div class="overflow-x-auto">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="{{ section.title }}">
           <table class="table table-sm">
             <thead>
               <tr><th scope="col">Parameter</th><th scope="col">Meaning</th><th scope="col" class="text-right">Range</th><th scope="col" class="text-right">Default</th></tr>
@@ -29,7 +29,7 @@
       {% for table in section.tables %}
         <h4 id="{{ table.anchor }}" class="font-semibold mt-4 scroll-mt-4">{{ table.title }}</h4>
         <p class="text-sm mb-1">{{ table.description }}</p>
-        <div class="overflow-x-auto">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="{{ table.title }}">
           <table class="table table-sm">
             <thead>
               <tr><th scope="col">Column</th><th scope="col">Meaning</th><th scope="col" class="text-right">Range</th></tr>

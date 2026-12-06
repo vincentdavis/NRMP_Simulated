@@ -97,3 +97,43 @@ def test_a_visitor_sorts_a_table_and_downloads_the_data(page, live):
     with page.expect_download() as download:
         page.get_by_role("link", name="The match: every applicant's result (CSV)", exact=True).click()
     assert download.value.suggested_filename == "small-classroom-market-match.csv"
+
+
+def _header_in_view(page, region) -> bool:
+    """Whether the table's header row is on screen and not covered by the rows it scrolls over."""
+    return region.evaluate(
+        """box => {
+          const head = box.querySelector("thead"), view = box.getBoundingClientRect(), r = head.getBoundingClientRect();
+          const x = Math.max(r.left, view.left) + 8, y = r.top + r.height / 2;
+          return r.top >= view.top - 1 && r.bottom <= innerHeight && head.contains(document.elementFromPoint(x, y));
+        }"""
+    )
+
+
+@pytest.mark.parametrize("width", [1280, PHONE["width"]])
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_a_long_tables_header_and_names_stay_in_view_while_it_scrolls(page, live, width, theme):
+    page.set_viewport_size({"width": width, "height": 800})
+    page.emulate_media(color_scheme=theme)
+    page.goto(f"{live}{LARGE}applicants/?page_size=100")
+    region = page.get_by_role("region", name="Applicants")
+    expect(region).to_have_attribute("tabindex", "0")
+    region.scroll_into_view_if_needed()
+    assert region.evaluate("box => box.scrollHeight > box.clientHeight")  # 100 rows: the box scrolls
+    # Scroll the box down and sideways: the header stays at its top, opaque, and the names stay at its left.
+    region.evaluate("box => { box.scrollTop = 1500; box.scrollLeft = 400; }")
+    page.wait_for_timeout(100)
+    assert _header_in_view(page, region)
+    head = region.locator("thead th").first
+    assert head.evaluate("th => getComputedStyle(th).backgroundColor") not in ("rgba(0, 0, 0, 0)", "transparent")
+    name = region.locator("tbody tr").nth(40).locator("td").nth(1)
+    expect(name).to_have_text("Applicant 41")
+    box_left = region.evaluate("box => box.getBoundingClientRect().left")
+    assert abs(name.bounding_box()["x"] - box_left) < 3
+    # The box is a keyboard-scrollable region: End takes it to the last row, with the header still in view.
+    region.focus()
+    page.keyboard.press("End")
+    at_end = "box => box.scrollTop + box.clientHeight >= box.scrollHeight - 1"
+    page.wait_for_function(at_end, arg=region.element_handle())
+    assert _header_in_view(page, region)
+    assert _overflow(page) == 0

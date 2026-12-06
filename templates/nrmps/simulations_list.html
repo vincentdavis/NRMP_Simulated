@@ -12,9 +12,8 @@
 </div>
 
 {% if rows %}
-  <div class="card bg-base-100 shadow-xl">
-    <div class="overflow-x-auto">
-      <table class="table table-zebra">
+  <div class="table-scroll bg-base-100 shadow-xl" tabindex="0" role="region" aria-label="Your simulations">
+      <table class="table table-zebra table-pin-col-1">
         <thead>
           <tr>
             <th scope="col">Name</th>
@@ -62,7 +61,6 @@
           {% endfor %}
         </tbody>
       </table>
-    </div>
   </div>
 {% else %}
   <section class="card bg-base-100 shadow-xl" aria-labelledby="empty-title">

@@ -198,6 +198,9 @@ docs/                     # review, plan, status, deployment, model spec
 **Templates**:
 - Render form fields with `{% load form_tags %}{% field_row form.field %}` (daisyUI 5 fieldset with help text and
   errors wired to `aria-describedby`); sortable list headers with `{% load list_tags %}{% sort_th key label %}`.
+- Tables: wrap every data table in `<div class="table-scroll" tabindex="0" role="region" aria-label="...">` (bounded
+  height, sticky header; styles.css); add `table-pin-col-1` or `table-pin-col-2` to the `<table>` to keep the name
+  column in view on wide tables, `self-start` on boxes side by side in a grid, and an `{% empty %}` row to lists.
 - Use daisyUI 5 class names only; `nrmps/tests/test_css_classes.py` fails on classes missing from the built CSS.
 - Help: every table column and action button needs an entry in `nrmps/help_registry.py`; use
   `{% sort_th key label align help="table.column" %}` or `{% help_icon "column" "table.column" %}` in a `<th>`, and

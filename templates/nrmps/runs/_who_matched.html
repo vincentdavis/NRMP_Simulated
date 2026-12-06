@@ -10,7 +10,7 @@
     {% endif %}
     <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
       {% for title, rows, label in outcome_views.group_tables %}
-        <div class="overflow-x-auto" tabindex="0" role="region" aria-label="{{ title }}">
+        <div class="table-scroll self-start" tabindex="0" role="region" aria-label="{{ title }}">
           <table class="table table-sm">
             <caption class="text-left font-semibold">{{ title }}</caption>
             <thead>
