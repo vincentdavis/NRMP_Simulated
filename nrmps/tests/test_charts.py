@@ -529,7 +529,7 @@ def test_strengths_too_alike_disable_the_switch(finished_run, monkeypatch):
 
 def test_the_summary_shows_the_applicants_flow_split_by_strength(auth_client, finished_run):
     """The summary card ends with the applicants' flow, its Colour by strength switch on from the start (a remembered
-    choice still wins in the browser); the Applications and interviews tab's starts off."""
+    choice still wins in the browser), as are the Applications and interviews tab's two."""
     kwargs = {"pk": finished_run.simulation_id, "number": finished_run.number}
     summary = auth_client.get(reverse("nrmps:run_detail", kwargs=kwargs)).content.decode()
     assert 'data-chart="flow"' in summary
@@ -537,7 +537,8 @@ def test_the_summary_shows_the_applicants_flow_split_by_strength(auth_client, fi
     assert 'data-chart-switch="bands" checked>' in summary
     assert "vendor/echarts/6.1.0/echarts.min.js" in summary
     applications = auth_client.get(reverse("nrmps:run_applications", kwargs=kwargs)).content.decode()
-    assert 'data-chart-switch="bands">' in applications
+    assert applications.count('data-chart-switch="bands" checked>') == 2  # the flow's and the interviews'
+    assert 'data-chart-switch="bands">' not in applications
 
 
 def test_the_applications_tab_shows_the_flow_with_its_switch(auth_client, finished_run):

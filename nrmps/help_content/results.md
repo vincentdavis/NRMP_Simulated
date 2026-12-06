@@ -48,10 +48,11 @@ them; the dashed line is observed = true.
 
 The funnel from applications through invitations, interviews and rank order lists to matches, with how many
 applications drop out at each step; the same flow for applicants, each counted once (who gets an interview and who
-matches), which **Colour by strength** splits into five groups by strength percentile to follow the quality of the
-applicants through the stages and see who makes up each drop-off; how many applicants had each number of interviews,
-which the same switch splits by strength to show who holds the interviews; applications, signals, invitations,
-interviews and list entries per applicant; the signals' effect on interview rates; and, over matched applicants:
+matches), which **Colour by strength** (on unless you turned it off) splits into five groups by strength percentile
+to follow the quality of the applicants through the stages and see who makes up each drop-off; how many applicants had
+each number of interviews, which the same switch splits by strength to show who holds the interviews; applications,
+signals, invitations, interviews and list entries per applicant; the signals' effect on interview rates; and, over
+matched applicants:
 
 Regret
 : How much better (in SD units) the best program an applicant interviewed at turned out to be than the one they

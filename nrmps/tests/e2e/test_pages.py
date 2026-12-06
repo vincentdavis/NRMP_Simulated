@@ -288,18 +288,20 @@ CLEAN_FUNNEL_LABELS = {"labels": 9, "out": [], "overlaps": []}  # a label for ea
 
 
 def test_colour_by_strength_splits_a_programs_funnel(logged_in_page, live, worked_simulation):
-    """The switch on a program's page splits its funnel by the strength fifth of its applicants, wide and at phone
-    width (where it runs top to bottom), and the choice is shared with the applicants' flow. At phone width the labels,
-    with the switch on or off, stay inside the chart and apart."""
+    """The switch on a program's page starts on and splits its funnel by the strength fifth of its applicants, wide
+    and at phone width (where it runs top to bottom), and the choice is shared with the applicants' flow. At phone
+    width the labels, with the switch on or off, stay inside the chart and apart."""
     page = logged_in_page
     errors: list[str] = []
     page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{live}/simulations/{worked_simulation.pk}/runs/1/applications/")  # on from the start here too
+    for switch in page.get_by_role("switch", name="Colour by strength").all():  # the flow's and the interviews'
+        expect(switch).to_be_checked()
     page.goto(f"{live}/simulations/{worked_simulation.pk}/runs/1/programs/1/")
     funnel = page.locator('[data-chart="funnel"]')
     funnel.scroll_into_view_if_needed()
     expect(funnel.locator("canvas").first).to_be_attached()
-    assert page.evaluate(FUNNEL)["nodes"] == 9  # five stages and four drop-offs
-    page.get_by_role("switch", name="Colour by strength").check()
+    expect(page.get_by_role("switch", name="Colour by strength")).to_be_checked()
     expect(page.locator('[data-chart-switch-key="bands"]')).to_be_visible()
     # Each of the five stages in five fifths, and the four drop-offs, each after a transparent spacer.
     assert page.evaluate(FUNNEL) == {"nodes": 33, "orient": "horizontal", "fills": ["linear"]}
@@ -310,17 +312,13 @@ def test_colour_by_strength_splits_a_programs_funnel(logged_in_page, live, worke
     assert funnel.get_attribute("data-chart-failed") is None
     assert page.evaluate(CHART_LABELS, '[data-chart="funnel"]') == CLEAN_FUNNEL_LABELS
     assert _overflow(page) <= 0
-    page.goto(f"{live}/simulations/{worked_simulation.pk}/runs/1/applications/")  # the same switch, remembered
-    for switch in page.get_by_role("switch", name="Colour by strength").all():  # the flow's and the interviews'
-        expect(switch).to_be_checked()
-    page.go_back()
-    funnel = page.locator('[data-chart="funnel"]')
-    funnel.scroll_into_view_if_needed()
-    expect(funnel.locator("canvas").first).to_be_attached()
     page.get_by_role("switch", name="Colour by strength").uncheck()  # off, at phone width: the same label layout
     assert page.evaluate(FUNNEL)["orient"] == "vertical"
-    assert page.evaluate(FUNNEL)["nodes"] == 9
+    assert page.evaluate(FUNNEL)["nodes"] == 9  # five stages and four drop-offs
     assert page.evaluate(CHART_LABELS, '[data-chart="funnel"]') == CLEAN_FUNNEL_LABELS
+    page.goto(f"{live}/simulations/{worked_simulation.pk}/runs/1/applications/")  # the same switch, remembered off
+    for switch in page.get_by_role("switch", name="Colour by strength").all():
+        expect(switch).not_to_be_checked()
     assert errors == []
 
 
@@ -361,7 +359,8 @@ def test_the_summary_shows_the_flow_split_by_strength_until_turned_off(logged_in
 
 
 def test_colour_by_strength_splits_the_applicants_flow_and_is_remembered(logged_in_page, live, worked_simulation):
-    """The switch splits the applicants' flow into strength fifths, drop-offs included, shows its key and stays on."""
+    """The switch starts on and splits the applicants' flow into strength fifths, drop-offs included, with its key;
+    turned off or on, it stays so."""
     page = logged_in_page
     errors: list[str] = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -370,17 +369,27 @@ def test_colour_by_strength_splits_the_applicants_flow_and_is_remembered(logged_
     flow = page.locator('[data-chart="flow"]')
     flow.scroll_into_view_if_needed()
     expect(flow.locator("canvas").first).to_be_attached()
-    assert page.evaluate(FLOW_NODES) == 5  # three stages and two drop-offs
-    assert page.evaluate(FLOW_DROP) == {"fill": "plain", "end": None, "focus": "trajectory"}
     figure = page.locator("figure").filter(has=flow)  # the tab's interviews chart has the same switch
     switch = figure.get_by_role("switch", name="Colour by strength")
     key = figure.locator('[data-chart-switch-key="bands"]')
-    expect(key).to_be_hidden()
-    switch.check()
+    expect(switch).to_be_checked()
     expect(key).to_be_visible()
     # Each of the three stages in five fifths, and the two drop-offs, each after a transparent spacer.
     assert page.evaluate(FLOW_NODES) == 19
     assert page.evaluate(FLOW_DROP) == {"fill": "linear", "end": 1, "focus": "trajectory"}
+    switch.uncheck()
+    expect(key).to_be_hidden()
+    assert page.evaluate(FLOW_NODES) == 5  # three stages and two drop-offs
+    assert page.evaluate(FLOW_DROP) == {"fill": "plain", "end": None, "focus": "trajectory"}
+    page.reload()  # remembered off
+    flow = page.locator('[data-chart="flow"]')
+    flow.scroll_into_view_if_needed()
+    expect(flow.locator("canvas").first).to_be_attached()
+    figure = page.locator("figure").filter(has=flow)
+    expect(figure.get_by_role("switch", name="Colour by strength")).not_to_be_checked()
+    assert page.evaluate(FLOW_NODES) == 5
+    figure.get_by_role("switch", name="Colour by strength").check()
+    assert page.evaluate(FLOW_NODES) == 19
     assert flow.get_attribute("data-chart-failed") is None
     page.reload()  # drawn with the switch already on (a redraw keeps the old canvas even when the new option fails)
     flow = page.locator('[data-chart="flow"]')
@@ -420,8 +429,8 @@ def test_colour_by_strength_splits_the_interviews_and_both_charts_follow_one_swi
     logged_in_page, live, worked_simulation
 ):
     """Who gets the interviews: bars of applicants by their number of interviews, which the Colour by strength switch
-    stacks by strength fifth. The Applications and interviews tab has two charts with the switch (the applicants' flow
-    too): turning one turns both."""
+    (on from the start) stacks by strength fifth. The Applications and interviews tab has two charts with the switch
+    (the applicants' flow too): turning one turns both."""
     page = logged_in_page
     errors: list[str] = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -430,20 +439,23 @@ def test_colour_by_strength_splits_the_interviews_and_both_charts_follow_one_swi
     bars = page.locator('[data-payload="chart-interviews"]')
     figure = page.locator("figure").filter(has=bars)
     key = figure.locator('[data-chart-switch-key="bands"]')
-    plain = page.evaluate(INTERVIEWS)
-    assert (plain["series"], plain["stacked"], plain["colours"]) == (1, False, 1)
-    assert plain["total"] == pytest.approx(1)  # the bars are shares of all applicants
-    expect(key).to_be_hidden()
-    assert page.evaluate(FLOW_NODES) == 5
-    figure.get_by_role("switch", name="Colour by strength").check()
-    expect(key).to_be_visible()
+    flow_figure = page.locator("figure").filter(has=page.locator('[data-chart="flow"]'))
     split = page.evaluate(INTERVIEWS)
     assert (split["series"], split["stacked"], split["colours"]) == (5, True, 5)
-    assert split["total"] == pytest.approx(1)  # the fifths add up to the same bars
-    # The flow's switch followed, and its chart is split too.
-    flow_figure = page.locator("figure").filter(has=page.locator('[data-chart="flow"]'))
+    assert split["total"] == pytest.approx(1)  # the bars are shares of all applicants
+    expect(key).to_be_visible()
+    assert page.evaluate(FLOW_NODES) == 19
+    figure.get_by_role("switch", name="Colour by strength").uncheck()
+    expect(key).to_be_hidden()
+    plain = page.evaluate(INTERVIEWS)
+    assert (plain["series"], plain["stacked"], plain["colours"]) == (1, False, 1)
+    assert plain["total"] == pytest.approx(1)  # the fifths added up to the same bars
+    # The flow's switch followed, and its chart is no longer split.
+    expect(flow_figure.get_by_role("switch", name="Colour by strength")).not_to_be_checked()
+    expect(flow_figure.locator('[data-chart-switch-key="bands"]')).to_be_hidden()
+    assert page.evaluate(FLOW_NODES) == 5
+    figure.get_by_role("switch", name="Colour by strength").check()
     expect(flow_figure.get_by_role("switch", name="Colour by strength")).to_be_checked()
-    expect(flow_figure.locator('[data-chart-switch-key="bands"]')).to_be_visible()
     assert page.evaluate(FLOW_NODES) == 19
     page.evaluate("document.documentElement.dataset.chartPatterns = 'on'")
     page.wait_for_timeout(200)

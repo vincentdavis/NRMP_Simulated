@@ -1,5 +1,6 @@
 {% load humanize format_tags chart_tags %}
-{% comment %}From applications to rank order lists: the funnel, signals and interview outcomes. Context: run, outcomes, charts.{% endcomment %}
+{% comment %}From applications to rank order lists: the funnel, signals and interview outcomes. Context: run, outcomes, charts.
+Colour by strength starts on wherever it is offered; a reader's remembered choice wins.{% endcomment %}
 {% with funnel=outcomes.funnel signals=outcomes.signals welfare=outcomes.welfare %}
 <section class="card bg-base-100 shadow-xl mb-6" aria-labelledby="funnel-title">
   <div class="card-body">
@@ -8,10 +9,10 @@
       {% chart_figure charts.funnel "funnel" "funnel" table="funnel" height="h-80" %}
     {% endif %}
     {% if charts.applicant_flow %}
-      <div class="mt-4">{% chart_figure charts.applicant_flow "applicant_flow" "flow" table="flow" height="h-96" %}</div>
+      <div class="mt-4">{% chart_figure charts.applicant_flow "applicant_flow" "flow" table="flow" height="h-96" switch_on=True %}</div>
     {% endif %}
     {% if charts.interviews %}
-      <div class="mt-4 max-w-3xl">{% chart_figure charts.interviews "interviews" "bars" table="interviews" height="h-64" x_label="Interviews" y_label="Applicants" %}</div>
+      <div class="mt-4 max-w-3xl">{% chart_figure charts.interviews "interviews" "bars" table="interviews" height="h-64" x_label="Interviews" y_label="Applicants" switch_on=True %}</div>
     {% endif %}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div class="table-scroll self-start" tabindex="0" role="region" aria-label="Per applicant, on average">
