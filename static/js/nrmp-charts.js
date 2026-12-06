@@ -231,6 +231,7 @@
   }
 
   function dispose(element) {
+    if (!(element instanceof Element)) return; // htmx also cleans up text nodes
     if (onScreen) onScreen.unobserve(element);
     const entry = drawn.get(element);
     if (!entry) return;
@@ -323,18 +324,19 @@
 
   // --- Chart kinds (ECharts) ------------------------------------------------------------------------------------------
 
-  // A histogram {edges, counts, requested?}: the realised counts as bars in the side's colour, the requested counts
-  // as a line.
+  // A histogram {edges, counts, requested?, labels?, ranges?, name?}: the realised counts as bars in the side's colour,
+  // the requested counts as a line. Labels and ranges, when given, name the bars (whole sizes: "3", "3–5"); name is
+  // the bars' series name in the tooltip.
   register("histogram", (p, t, element, option) => {
     // One more decimal than the bin width needs, so neighbouring bins get different labels (nrmps/charts.py digits).
     const width = (p.edges[p.edges.length - 1] - p.edges[0]) / Math.max(1, p.edges.length - 1);
     const places = width > 0 ? Math.max(0, Math.ceil(-Math.log10(width)) + 1) : 0;
-    const labels = p.counts.map((_count, k) => format.fixed((p.edges[k] + p.edges[k + 1]) / 2, places));
-    const ranges = p.counts.map(
-      (_count, k) => `${format.fixed(p.edges[k], places)} to ${format.fixed(p.edges[k + 1], places)}`,
-    );
+    const labels = p.labels || p.counts.map((_count, k) => format.fixed((p.edges[k] + p.edges[k + 1]) / 2, places));
+    const ranges =
+      p.ranges ||
+      p.counts.map((_count, k) => `${format.fixed(p.edges[k], places)} to ${format.fixed(p.edges[k + 1], places)}`);
     const series = [
-      { name: "Realised", type: "bar", data: p.counts, barCategoryGap: "8%", itemStyle: { color: sideColour(t, element) } },
+      { name: p.name || "Realised", type: "bar", data: p.counts, barCategoryGap: "8%", itemStyle: { color: sideColour(t, element) } },
     ];
     if (p.requested) {
       series.push({

@@ -511,7 +511,10 @@ name their counts. Uploaded applicants no longer change the number of positions:
 engine's results are unchanged (the example runs' populations and results files are identical, and the validation
 report gives the same numbers); the run metrics lose "requested applicants per position", so the engine version is
 2.1.1. The NRMP publishes its reports as PDFs only, and its copyright notice asks for permission to reproduce them,
-so the app links to the reports rather than importing their numbers.
+so the app links to the reports rather than importing their numbers. Below the market settings, a histogram shows how
+many programs get each number of positions (`charts.program_sizes`, catalog entry `program_sizes`), drawn from the
+seed exactly as a run draws them, with one bar per size (or whole ranges when there are more than 30 sizes); it is
+sent again with the preview's HTMX response (out of band), so it follows the form as it is edited.
 
 **Worth a decision:** the NRMP-like market is the simulator's default, not a calibration: its match rate is 92.2%
 of applicants with a rank order list. If the public example should resemble the published figures of the Main

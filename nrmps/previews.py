@@ -9,9 +9,11 @@ the form is edited.
 
 import math
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 
+from .charts import program_sizes
 from .engine.population import PopulationError, generate_capacities
 from .limits import market_size_error, max_pairs
 from .models import PopulationUpload
@@ -53,6 +55,7 @@ class MarketPreview:
     sources: dict[str, str]
     warnings: list[ParamWarning]
     pictures: list[Picture]
+    sizes_chart: dict[str, Any] | None = None  # positions per program, for the Market section (charts.program_sizes)
 
 
 def _density(components: list[tuple[float, float, float]], title: str, what: str) -> Picture:
@@ -73,12 +76,16 @@ def _density(components: list[tuple[float, float, float]], title: str, what: str
     return Picture(title, f"{what}: {means}.", f"{low:.1f}", f"{high:.1f}", path=path)
 
 
-def _capacity_picture(params: SimulationParams, programs: int, positions: int) -> Picture | None:
-    """Return the histogram of positions per program, drawn from the seed as a run would."""
+def _capacities(params: SimulationParams, programs: int, positions: int) -> np.ndarray | None:
+    """Return the positions per program, drawn from the seed as a run would (seed 0 when it is blank)."""
     try:
-        capacity = generate_capacities(params, params.run.seed or 0, 0, programs, positions)
+        return generate_capacities(params, params.run.seed or 0, 0, programs, positions)
     except PopulationError, ValueError:
         return None
+
+
+def _capacity_picture(capacity: np.ndarray, programs: int) -> Picture:
+    """Return the small histogram of positions per program."""
     counts, edges = np.histogram(capacity, bins=min(20, max(1, int(capacity.max() - capacity.min()) + 1)))
     peak = int(counts.max()) or 1
     width = WIDTH / counts.size
@@ -118,12 +125,14 @@ def market_preview(params: SimulationParams, uploads: dict[str, PopulationUpload
                 "Applicant strength by group",
             )
         )
+    sizes_chart = None
     if not upload_p:
         sd = params.programs.quality_sd
         tiers = [(t.share, t.quality_mean, sd) for t in params.programs.tiers] or [(1.0, 0.0, sd)]
         pictures.append(_density(tiers, "Program quality", "Program quality by tier"))
-        if positions is not None and (capacity := _capacity_picture(params, programs, positions)) is not None:
-            pictures.append(capacity)
+        if positions is not None and (capacity := _capacities(params, programs, positions)) is not None:
+            pictures.append(_capacity_picture(capacity, programs))
+            sizes_chart = program_sizes(capacity, params.run.seed)
     implemented = set(IMPLEMENTED_SECTIONS)
     # The tightness warning counts uploaded applicants as they are.
     warnings = [w for w in params.warnings() if w.path.split(".")[0] in implemented and w.path != "market.n_positions"]
@@ -148,4 +157,5 @@ def market_preview(params: SimulationParams, uploads: dict[str, PopulationUpload
         },
         warnings=warnings,
         pictures=pictures,
+        sizes_chart=sizes_chart,
     )

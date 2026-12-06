@@ -3,6 +3,7 @@
 import pytest
 from django.urls import reverse
 
+from nrmps.engine.population import generate_population
 from nrmps.limits import max_pairs
 from nrmps.models import PopulationUpload, Simulation
 from nrmps.params import SimulationParams, iter_fields
@@ -98,6 +99,12 @@ def test_the_preview_of_the_defaults():
     strength = preview.pictures[0]
     assert strength.path.startswith("M0,56")
     assert "44% around +0.50" in strength.description
+    # The Market section's chart: the same draw of program sizes a run with seed 3 makes.
+    run = generate_population(SimulationParams().with_seed(3), 3)
+    assert sum(preview.sizes_chart["payload"]["counts"]) == 142
+    assert preview.sizes_chart["summary"].startswith(
+        f"142 programs share 926 positions: {run.programs.capacity.min()} to {run.programs.capacity.max()} per program"
+    )
 
 
 def test_the_preview_uses_uploaded_sides(simulation):
@@ -106,6 +113,7 @@ def test_the_preview_uses_uploaded_sides(simulation):
     assert preview.programs == 40
     assert preview.positions is None
     assert [picture.title for picture in preview.pictures] == ["Applicant strength"]
+    assert preview.sizes_chart is None
 
 
 def test_the_page_shows_the_preview_of_the_saved_parameters(auth_client, simulation):
@@ -113,6 +121,10 @@ def test_the_page_shows_the_preview_of_the_saved_parameters(auth_client, simulat
     assert "What these parameters give" in body
     assert f'hx-post="{_preview(simulation)}"' in body
     assert "Positions per program" in body
+    # The Market section shows how the positions are spread over the programs.
+    assert 'id="market-sizes"' in body
+    assert "hx-swap-oob" not in body
+    assert "How many positions will each program have?" in body
 
 
 def test_the_preview_follows_the_edited_parameters_without_saving(auth_client, simulation):
@@ -122,6 +134,9 @@ def test_the_preview_follows_the_edited_parameters_without_saving(auth_client, s
     assert response.status_code == 200
     body = response.content.decode()
     assert "2,000" in body
+    # The Market section's chart comes along, out of band, for the edited counts.
+    assert '<div id="market-sizes" class="mt-3" hx-swap-oob="true">' in body
+    assert "8 programs share 50 positions" in body
     simulation.refresh_from_db()
     assert simulation.get_params() == params  # nothing saved
 

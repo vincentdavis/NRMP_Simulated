@@ -63,6 +63,13 @@
                 </tr>
               {% endfor %}
             </tbody>
+          {% elif table == "sizes" %}
+            <thead><tr><th scope="col">Positions</th><th scope="col" class="text-right">Programs</th></tr></thead>
+            <tbody>
+              {% for row in chart.rows %}
+                <tr><th scope="row" class="font-normal tabular-nums">{{ row.label }}</th><td class="text-right tabular-nums">{{ row.count|intcomma }}</td></tr>
+              {% endfor %}
+            </tbody>
           {% elif table == "demand" %}
             <caption class="text-left text-xs">The {{ chart.rows|length }} most wanted programs</caption>
             <thead><tr><th scope="col">Program</th><th scope="col" class="text-right">Rank it first</th><th scope="col" class="text-right">Positions</th></tr></thead>

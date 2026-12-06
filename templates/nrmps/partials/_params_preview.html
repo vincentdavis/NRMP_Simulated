@@ -2,8 +2,9 @@
 {% comment %}
   What the parameters give (plan step 4.2, nrmps.previews.market_preview): for the saved parameters when the page
   loads, then for the parameters as edited after each change (HTMX from the parameter form, nothing saved).
-  Context: preview (or None) and preview_errors.
+  Context: preview (or None) and preview_errors; oob: also send the Market section's chart of program sizes.
 {% endcomment %}
+{% if oob %}{% include "nrmps/partials/_market_sizes.html" %}{% endif %}
 {% if preview %}
   <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
     <div><dt class="text-base-content/70">Applicants</dt><dd class="tabular-nums font-medium">{{ preview.applicants|intcomma }}{% if preview.sources.applicants == "uploaded" %} (uploaded){% endif %}</dd></div>

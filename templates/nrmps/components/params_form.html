@@ -116,6 +116,7 @@
           {% endfor %}
         {% endif %}
         {% if section.key == "market" %}
+          {% include "nrmps/partials/_market_sizes.html" %}
           {# What the three counts give, updated as they are typed (static/js/site.js); an uploaded side sets its own numbers. #}
           <p class="text-sm text-base-content/70 mt-1" data-market-derived{% if uploads %} data-static{% endif %}>
             {% if uploads %}With the uploaded {% if uploads.applicants and uploads.programs %}applicants and programs{% elif uploads.applicants %}applicants{% else %}programs{% endif %}: {{ market.applicants|intcomma }} applicants, {{ market.programs|intcomma }} programs{% if market.positions %}, {{ market.positions|intcomma }} positions{% endif %}.{% endif %}

@@ -33,6 +33,7 @@ from nrmps.charts import (
     matched_choice,
     perception_samples,
     program_fill,
+    program_sizes,
     requested_histogram,
     run_charts,
     sorting,
@@ -214,8 +215,10 @@ def test_every_chart_on_the_run_tabs_has_its_question_and_help(auth_client, fini
                 shown.add(key)
                 assert escape(str(chart.title)) in body
         assert 'data-series="program"' in body or view == "nrmps:run_applications"
-    # Every chart of the catalog except those of an agent's page and of the comparison of two runs (test_compare).
-    assert shown == {key for key, chart in help_registry.CHARTS.items() if chart.tab not in {"agent", "compare"}}
+    # Every chart of the catalog except those of the parameters (test_setup), an agent's page and the comparison of two
+    # runs (test_compare).
+    others = {"setup", "agent", "compare"}
+    assert shown == {key for key, chart in help_registry.CHARTS.items() if chart.tab not in others}
 
 
 def _stage_rows(**changes):
@@ -921,3 +924,30 @@ def test_the_applications_tab_shows_who_gets_the_interviews(auth_client, finishe
     assert body.count('data-chart-switch-key="bands" hidden') == 2
     assert "interviews on average" in body
     assert "No interview</th>" in body
+
+
+# --- The positions per program of the parameters (SET-1) -------------------------------------------------------------
+
+
+def test_program_sizes_have_one_bar_per_size_when_there_are_few():
+    chart = program_sizes(np.array([1, 2, 2, 3, 5, 5, 5]), seed=4)
+    payload = chart["payload"]
+    assert payload["labels"] == ["1", "2", "3", "4", "5"]
+    assert payload["counts"] == [1, 2, 1, 0, 3]
+    assert payload["ranges"][0] == "1 position"
+    assert chart["rows"][4] == {"label": "5", "count": 3}
+    assert chart["summary"] == (
+        "7 programs share 23 positions: 1 to 5 per program, median 3, mean 3.3. Drawn from the seed 4, as a run with "
+        "these parameters draws them."
+    )
+
+
+def test_program_sizes_are_grouped_in_whole_ranges_when_there_are_many():
+    sizes = np.arange(1, 101)
+    chart = program_sizes(sizes, seed=None)
+    payload = chart["payload"]
+    assert len(payload["counts"]) == 20
+    assert sum(payload["counts"]) == 100
+    assert payload["labels"][:2] == ["1\u20135", "6\u201310"]
+    assert payload["ranges"][-1] == "96 to 100 positions"
+    assert "without a seed, every run draws its own sizes" in chart["summary"]

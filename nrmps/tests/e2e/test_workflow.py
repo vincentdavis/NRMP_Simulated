@@ -134,6 +134,10 @@ def test_the_setup_form_previews_edits_syncs_sliders_and_flags_unsaved_changes(l
     # The Market section says what its three counts give, as they are typed.
     market = page.locator("[data-market-derived]")
     expect(market).to_contain_text("1.20 applicants per position, 6.3 positions per program")  # 60, 8 and 50
+    sizes = page.locator("#market-sizes")
+    sizes.scroll_into_view_if_needed()
+    expect(sizes.locator("[data-chart] :is(canvas, svg)")).to_have_count(1)
+    expect(sizes).to_contain_text("8 programs share 50 positions")
     page.get_by_role("spinbutton", name="Applicants", exact=True).fill("4321")
     expect(preview).to_contain_text("4,321")
     expect(indicator).to_be_visible()
@@ -142,6 +146,10 @@ def test_the_setup_form_previews_edits_syncs_sliders_and_flags_unsaved_changes(l
     page.get_by_role("spinbutton", name="Positions", exact=True).fill("4000")
     expect(market).to_contain_text("1.08 applicants per position, 500.0 positions per program on average, 34,568")
     expect(preview).not_to_contain_text("applicants can match")
+    # The chart of program sizes follows, drawn again for the new counts.
+    expect(sizes).to_contain_text("8 programs share 4,000 positions")
+    sizes.scroll_into_view_if_needed()
+    expect(sizes.locator("[data-chart] :is(canvas, svg)")).to_have_count(1)
 
     number = page.get_by_label("Applicant agreement", exact=True)
     slider = number.locator("xpath=following-sibling::input[@type='range']")

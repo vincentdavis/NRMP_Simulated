@@ -457,6 +457,7 @@ class ChartHelp:
 
 # Where the charts appear, in the order the guide lists them.
 CHART_PLACES: dict[str, Text] = {
+    "setup": _("The simulation's parameters"),
     "population": _("Population tab"),
     "pre_interview": _("Before interviews tab"),
     "applications": _("Applications and interviews tab"),
@@ -466,6 +467,20 @@ CHART_PLACES: dict[str, Text] = {
 }
 
 CHARTS: dict[str, ChartHelp] = {
+    "program_sizes": ChartHelp(
+        _("How many positions will each program have?"),
+        _(
+            "How many programs get each number of positions, drawn from the market settings (programs, positions, "
+            "program sizes and their spread) and the seed, exactly as a run draws them."
+        ),
+        _(
+            "Every program has at least one position. Lognormal sizes give a long right tail: many small programs "
+            "and a few large ones that hold many of the positions. Fixed sizes give one or two bars."
+        ),
+        _("Without a seed every run draws its own sizes; the spread stays the same."),
+        tab="setup",
+        side="program",
+    ),
     "strength": ChartHelp(
         _("Did the generator produce the applicants asked for?"),
         _(

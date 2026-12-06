@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load form_tags help_tags %}
+{% load form_tags help_tags static %}
 {% block title %}{{ simulation.name }} - NRMP Simulations{% endblock %}
 {% block content %}
   <div class="mt-4">
@@ -78,4 +78,9 @@
       </div>
     </div>
   </div>
+{% endblock %}
+{% block extra_js %}
+  {# The Market section's chart of program sizes (nrmps/partials/_market_sizes.html). #}
+  <script src="{% static 'vendor/echarts/6.1.0/echarts.min.js' %}"></script>
+  <script src="{% static 'js/nrmp-charts.js' %}"></script>
 {% endblock %}

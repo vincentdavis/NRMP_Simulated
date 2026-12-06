@@ -472,7 +472,7 @@ def params_preview(request, pk: int):
     except ValueError:
         current = SimulationParams()
     form = ParamsForm(request.POST, initial=current)
-    context: dict[str, Any] = {"simulation": sim, "preview": None, "preview_errors": []}
+    context: dict[str, Any] = {"simulation": sim, "preview": None, "preview_errors": [], "oob": True}
     if form.is_valid() and form.params is not None:
         context["preview"] = market_preview(form.params, sim.uploads_by_side())
     else:

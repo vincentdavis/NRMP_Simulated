@@ -25,7 +25,7 @@ def chart_figure(
 ) -> dict[str, Any]:
     """Render one chart: `chart` from nrmps.charts (payload, summary, rows), `key` its entry in the chart catalog.
 
-    `kind` is the builder in static/js/nrmp-charts.js; `table` the data table under it (histogram, demand, flow,
+    `kind` is the builder in static/js/nrmp-charts.js; `table` the data table under it (histogram, sizes, demand, flow,
     funnel, interviews, choice, list_length, sorting, fill, by_strength, versus, or none); `payload` the id of another
     figure's payload to draw instead (the Lorenz curve reuses the demand's);
     `switch_on` starts the chart's switch on (the reader's remembered choice, if any, still wins); `suffix` keeps the

@@ -44,6 +44,8 @@ from .params import SimulationParams
 from .runs import RunData, StageRows
 
 SAMPLE = 1500  # points per series in the true-against-observed scatter plots
+SIZE_BARS = 30  # program sizes get one bar per size up to this many sizes, else about SIZE_BINS bars of equal width
+SIZE_BINS = 20
 DEMAND_TABLE_ROWS = 10
 EGO_MAX_NODES = 2000  # an agent's network draws at most this many applications, those that got furthest first
 # The applicants' flow: its stages, the drop-off after each (and who it holds), and the strength fifths, named by
@@ -112,6 +114,38 @@ def requested_histogram(
             histogram["edges"], total, [(share / weight, mean, sd) for share, mean, sd in components]
         )
     return {"edges": histogram["edges"], "counts": histogram["counts"], "requested": requested}
+
+
+def program_sizes(capacity: NDArray[Any], seed: int | None) -> dict[str, Any]:
+    """Return SET-1: how many programs get each number of positions, for the Market section of the parameters.
+
+    Sizes are whole numbers, so the bars are whole sizes: one per size when there are at most SIZE_BARS of them, else
+    about SIZE_BINS ranges of equal width. `seed` is the seed the sizes were drawn from (None: an example draw).
+    """
+    sizes = np.asarray(capacity, dtype=np.int64)
+    low, high = int(sizes.min()), int(sizes.max())
+    width = 1 if high - low + 1 <= SIZE_BARS else math.ceil((high - low + 1) / SIZE_BINS)
+    counts = np.bincount((sizes - low) // width).tolist()
+    starts = [low + k * width for k in range(len(counts))]
+    ends = [min(start + width - 1, high) for start in starts]
+    labels = [str(a) if a == b else f"{a}\u2013{b}" for a, b in zip(starts, ends, strict=True)]  # an en dash
+    ranges = [
+        f"{a} position{'' if a == 1 else 's'}" if a == b else f"{a} to {b} positions"
+        for a, b in zip(starts, ends, strict=True)
+    ]
+    edges = [*starts, ends[-1] + 1]
+    payload = {"edges": edges, "counts": counts, "labels": labels, "ranges": ranges, "name": "Programs"}
+    summary = (
+        f"{sizes.size:,} programs share {int(sizes.sum()):,} positions: {low} to {high} per program, median "
+        f"{float(np.median(sizes)):g}, mean {float(sizes.mean()):.1f}."
+    )
+    summary += (
+        f" Drawn from the seed {seed}, as a run with these parameters draws them."
+        if seed is not None
+        else " An example draw: without a seed, every run draws its own sizes, with the same spread."
+    )
+    rows = [{"label": label, "count": count} for label, count in zip(labels, counts, strict=True)]
+    return {"payload": payload, "summary": summary, "rows": rows}
 
 
 def tightness(metrics: dict[str, Any]) -> dict[str, Any] | None:

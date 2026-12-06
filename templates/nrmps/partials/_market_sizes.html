@@ -1,0 +1,15 @@
+{% load chart_tags %}
+{% comment %}
+  Positions per program, in the Market section of the parameter form (charts.program_sizes, from the preview of the
+  parameters: nrmps.previews.market_preview). The preview's HTMX response sends it again out of band (oob), so it
+  follows the form as it is edited. Context: preview (or None), oob.
+{% endcomment %}
+<div id="market-sizes" class="mt-3"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% if preview.sizes_chart %}
+    {% chart_figure preview.sizes_chart "program_sizes" "histogram" table="sizes" height="h-48" x_label="Positions per program" y_label="Programs" %}
+  {% elif preview.sources.programs == "uploaded" %}
+    <p class="text-sm text-base-content/70">The programs are uploaded: their positions come from the file.</p>
+  {% else %}
+    <p class="text-sm text-base-content/70">Fix the market settings to see how the positions are spread over the programs.</p>
+  {% endif %}
+</div>
