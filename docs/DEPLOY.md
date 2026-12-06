@@ -162,7 +162,8 @@ texts) and run the command. The downloads of the examples are computed when aske
 
 **Runs in the request (default).** With `TASK_BACKEND=immediate` a run executes inside the web request that starts it,
 limited to `NRMP_MAX_PAIRS` applicant × program pairs (default 1,000,000; the engine takes about 0.35 s per million
-pairs). No worker is needed.
+pairs). No worker is needed. Production sets `NRMP_MAX_PAIRS=10000000` with `GUNICORN_TIMEOUT=120` (since
+2026-12-06): a run of 10 million pairs took 3.4 s and about 200 MB locally, and it holds one web worker while it runs.
 
 **Runs in a worker.** To take larger runs off the web process:
 1. create the **worker** service from this repository with the config file `railway.worker.json`;
