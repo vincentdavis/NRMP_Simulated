@@ -62,6 +62,7 @@ PAGE_LABELS = {
     "pre_interview": "Before interviews",
     "applications": "Applications and interviews",
     "match": "Match",
+    "groups": "Applicant groups",
 }
 # The pairs file (one row per applicant and program) is offered up to this many pairs.
 PAIRS_DOWNLOAD_LIMIT = 50_000
@@ -98,6 +99,7 @@ EXAMPLES: dict[str, Example] = {
             ),
             highlights=(
                 ("match", "Who matched, by applicant group and by strength, and which choice on their list they got."),
+                ("groups", "How each applicant group fares at every stage, from applications to the match."),
                 ("applications", "How the interviews are spread: who holds many, and who has none."),
                 ("pre_interview", "How well each side can judge the other before interviews."),
                 ("population", "The applicant groups and the programs the market was generated with."),
@@ -327,6 +329,7 @@ PAGE_TITLES = {
     "pre_interview": "preferences before interviews",
     "applications": "applications and interviews",
     "match": "who matched, and where",
+    "groups": "outcomes by applicant group",
 }
 
 
@@ -366,5 +369,15 @@ def page_description(saved: SavedRun, page: str) -> str:
         return (
             f"In a saved run of {phrase}, {match['matched']:,} of {match['certified']:,} applicants with a rank "
             f"order list matched ({match['match_rate']:.1%}) and {filled} filled."
+        )
+    if page == "groups":
+        groups = (run.metrics or {})["outcomes"]["by_group"]
+        rated = [group for group in groups if group["match_rate"] is not None]
+        high = max(rated, key=lambda group: group["match_rate"])
+        low = min(rated, key=lambda group: group["match_rate"])
+        return (
+            f"{len(groups)} applicant groups in a saved run of {phrase}: from applications to the match. "
+            f"Match rates run from {low['match_rate']:.1%} ({low['name']}) to {high['match_rate']:.1%} "
+            f"({high['name']})."
         )
     raise KeyError(page)

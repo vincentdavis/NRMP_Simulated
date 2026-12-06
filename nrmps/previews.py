@@ -1,9 +1,10 @@
 """The live preview beside the parameter form (plan step 4.2): what draft parameters give before anything runs.
 
 `market_preview` returns the market's size and tightness, the interview slots and applications they imply, the size
-limit, the parameters' warnings, and small inline-SVG pictures of the distributions they ask for: applicant strength
+limit, the parameters' warnings, small inline-SVG pictures of the distributions they ask for: applicant strength
 and program quality (the normal mixtures of the groups and tiers) and positions per program (drawn exactly as a run
-would, from the seed). The simulation page shows it for the saved parameters and asks for it again, with HTMX, as
+would, from the seed), and each applicant group's settings in plain words (`group_lines`, also on a run's Applicant
+groups tab). The simulation page shows it for the saved parameters and asks for it again, with HTMX, as
 the form is edited.
 """
 
@@ -12,8 +13,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
+from scipy.special import ndtr
 
 from .charts import program_sizes
+from .engine.numeric import largest_remainder
 from .engine.population import PopulationError, generate_capacities
 from .limits import market_size_error, max_pairs
 from .models import PopulationUpload
@@ -36,6 +39,85 @@ class Picture:
     bars: list[dict[str, str]] = field(default_factory=list)  # SVG attributes, already formatted
 
 
+@dataclass(frozen=True)
+class GroupLine:
+    """One applicant group's settings in plain words: who is in it, how strong, how many applications and signals."""
+
+    name: str
+    share: float
+    applicants: int
+    strength: str
+    applications: str
+    signals: str
+
+    @property
+    def settings(self) -> str:
+        """Return the group's settings in three short sentences (without its name and size)."""
+        return f"Strength: {self.strength}. Applications: {self.applications}. Signals: {self.signals}."
+
+
+def _strength_words(groups: list[Any], index: int) -> str:
+    """Return where group `index`'s typical applicant stands among all applicants, with its mean and SD."""
+    group = groups[index]
+    numbers = f"mean {group.strength_mean:+.2f}, SD {group.strength_sd:.2f}"
+    if len(groups) == 1:
+        return f"one normal distribution for every applicant ({numbers})"
+    # The share of all applicants weaker than the group's median applicant, under the mixture of the groups.
+    below = sum(
+        other.share * float(ndtr((group.strength_mean - other.strength_mean) / other.strength_sd)) for other in groups
+    )
+    return f"its middle applicant is stronger than about {below:.0%} of all applicants ({numbers})"
+
+
+def _applications_words(params: SimulationParams, group: Any, programs: int) -> str:
+    """Return how many programs a member of the group applies to."""
+    if params.apps.strategy == "all":
+        return "every program (the application strategy is to apply to all)"
+    mean = params.apps.mean if group.applications_mean is None else group.applications_mean
+    words = f"{mean:g} on average" + (" (the overall mean)" if group.applications_mean is None else "")
+    if mean > programs:
+        words += f", at most the {programs:,} programs there are"
+    return words
+
+
+def _signals_words(params: SimulationParams, group: Any) -> str:
+    """Return how many signals a member of the group sends."""
+    tiers = params.signals.tiers
+    total = sum(tier.count for tier in tiers)
+    limit = group.n_signals
+    if not total:
+        if limit:
+            return f"up to {limit}, but no signal tiers are set, so none"
+        return "none (no signal tiers are set)"
+    names = ", ".join(f"{tier.count} {tier.name}" for tier in tiers)
+    if limit is None or limit >= total:
+        return f"all {total} ({names})"
+    if limit == 0:
+        return "none"
+    return f"{limit} of the {total} ({names}), filling the tiers in order"
+
+
+def group_lines(
+    params: SimulationParams, applicants: int | None = None, programs: int | None = None
+) -> list[GroupLine]:
+    """Return each applicant group's settings in plain words, for `applicants` applicants (default: the market's)."""
+    groups = list(params.applicants.groups)
+    n = params.market.n_applicants if applicants is None else applicants
+    m = params.n_programs() if programs is None else programs
+    sizes = largest_remainder(n, [group.share for group in groups])
+    return [
+        GroupLine(
+            name=group.name,
+            share=group.share,
+            applicants=int(sizes[index]),
+            strength=_strength_words(groups, index),
+            applications=_applications_words(params, group, m),
+            signals=_signals_words(params, group),
+        )
+        for index, group in enumerate(groups)
+    ]
+
+
 @dataclass
 class MarketPreview:
     """What a set of parameters gives, for the preview panel."""
@@ -56,6 +138,7 @@ class MarketPreview:
     warnings: list[ParamWarning]
     pictures: list[Picture]
     sizes_chart: dict[str, Any] | None = None  # positions per program, for the Market section (charts.program_sizes)
+    groups: list[GroupLine] = field(default_factory=list)  # the applicant groups in words, under their table
 
 
 def _density(components: list[tuple[float, float, float]], title: str, what: str) -> Picture:
@@ -158,4 +241,5 @@ def market_preview(params: SimulationParams, uploads: dict[str, PopulationUpload
         warnings=warnings,
         pictures=pictures,
         sizes_chart=sizes_chart,
+        groups=[] if upload_a else group_lines(params, applicants, programs),
     )

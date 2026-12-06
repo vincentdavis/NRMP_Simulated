@@ -538,6 +538,26 @@ which preset its parameters were based on and what was changed (the saved exampl
 have no record; when their parameters equal a built-in preset (the seed aside) they are shown as that preset. The
 comparison page's list of differing parameters now comes from the same function (`origins.param_differences`).
 
+**2026-12-06: applicant groups explained, with templates and a results tab.** The groups' table on the parameter
+page was five rows of names and numbers with nothing to say what a group is or does, and no page showed a group's
+results beyond one match rate on the match tab. Above the table a short text now says what groups are for and what
+each setting does (programs never see a group; a group differs only by its share, strength, applications and
+signals); below it, "What these groups give" says each group's settings in words (its size, where its middle
+applicant stands, how many applications and signals it sends, and why a setting has no effect), following the table
+as it is edited (`previews.group_lines`, sent again out of band with the preview). A group template replaces only the
+groups, after a confirmation (`presets.GROUP_TEMPLATES`: the NRMP-like applicant types, one group, signal users and
+non-users, few and many applications, advised applicants, a strength gap, a wide spread); each says the question it
+studies, and the guide lists them. Two new warnings: a group's signals without signal tiers, and a group's
+applications with the strategy to apply to all. A new run tab, **Applicant groups** (`nrmps/groups.py`,
+`run_views.groups_page`, also on the saved examples), follows each group through every stage from the stored
+decisions: key numbers (highest and lowest match rate, the gap), a chart of matched, not matched and no list per
+group, a chart of applications, signals, interviews and programs ranked per applicant, a table of every stage with
+the match rate of applicants with a list (as NRMP reports count it), first choice, mean choice and program quality,
+and what each group was set to; groups under 30 applicants are flagged as mostly chance. Its numbers equal the
+engine's `outcomes.by_group`. Each group links to the applicants list, filtered by that group. The guide's model
+page gains "Applicant groups" (settings, groups to study, what groups cannot represent: group-specific preferences,
+couples, geography, visas; and a comparison with the 2026 Match figures, cited). The engine is unchanged.
+
 **2026-12-06: the applicants and programs lists can be searched, filtered, summarised and shaded.** The two lists
 showed a page of rows with a sort and nothing else. They now have (`nrmps/tables.py`, the templates
 `runs/_table_*.html` and `runs/_applicants_rows.html` / `_programs_rows.html`):

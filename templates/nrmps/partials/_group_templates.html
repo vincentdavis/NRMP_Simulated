@@ -1,0 +1,25 @@
+{% load help_tags %}
+{% comment %}
+  The group templates (nrmps.presets.GROUP_TEMPLATES) under the applicant groups' table. The select and the button
+  belong to the form #group-template (params_form.html), outside the parameter form. Context: group_templates.
+{% endcomment %}
+{% if group_templates %}
+  <div class="flex flex-wrap items-end gap-2 mt-3">
+    <fieldset class="fieldset">
+      <legend class="fieldset-legend"><label for="group-template-choice">Start from a group template</label></legend>
+      <select id="group-template-choice" name="template" form="group-template" class="select select-sm w-72 max-w-full">
+        {% for key, template in group_templates %}<option value="{{ key }}">{{ template.title }}</option>{% endfor %}
+      </select>
+    </fieldset>
+    <button type="submit" form="group-template" class="btn btn-sm btn-outline mb-1">Use template</button>
+    <span class="mb-1">{% help_icon "action" "group_template" %}</span>
+  </div>
+  <details class="mt-2 max-w-4xl">
+    <summary class="cursor-pointer text-sm">What each template is for</summary>
+    <dl class="text-sm mt-2 space-y-2">
+      {% for key, template in group_templates %}
+        <div><dt class="font-semibold">{{ template.title }}</dt><dd class="text-base-content/80">{{ template.question }} {{ template.description }}</dd></div>
+      {% endfor %}
+    </dl>
+  </details>
+{% endif %}

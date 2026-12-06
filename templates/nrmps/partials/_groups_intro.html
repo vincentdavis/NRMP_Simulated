@@ -1,0 +1,22 @@
+{% load help_tags %}
+{% comment %}What applicant groups are for, above their table on the parameter page (components/formset_table.html).{% endcomment %}
+<div class="text-sm mt-1 max-w-4xl space-y-1">
+  <p>
+    For example, US MD seniors and international graduates, or applicants who signal and applicants who do not.
+    Programs never see a group itself; a group differs from the others only through the settings in its row:
+  </p>
+  <ul class="list-disc ms-5 text-base-content/80">
+    <li><strong>Share</strong>: its part of all applicants.</li>
+    <li>
+      <strong>Strength mean and SD</strong>: how strong its applicants are (only the differences between the groups'
+      means matter). Strength shapes the attributes programs evaluate, so whom they invite and how they rank, and
+      where applicants think they stand.
+    </li>
+    <li><strong>Applications</strong>: how many programs its applicants apply to (blank: the overall mean).</li>
+    <li><strong>Signals</strong>: the most signals its applicants send (blank: every signal; needs signal tiers).</li>
+  </ul>
+  <p class="text-base-content/70">
+    After a run, the <em>Applicant groups</em> tab compares the groups at every stage. The guide has
+    <a class="link" href="{% help_url 'model#applicant-groups' %}">examples of groups to study, and what groups cannot represent</a>.
+  </p>
+</div>

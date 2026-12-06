@@ -1,9 +1,9 @@
 """The saved example runs (nrmps.examples): pages for everyone, at /examples/.
 
 An example's pages are the pages of a run (nrmps.run_views), read-only: its summary, population, views before
-interviews, applications and interviews, match, applicants and programs, each applicant's and program's own page,
-and the downloads. They show the files saved in the repository and never read the database, so nothing of any
-account can appear on them (only the downloads touch it, to count the requests of a client address).
+interviews, applications and interviews, match, applicant groups, applicants and programs, each applicant's and
+program's own page, and the downloads. They show the files saved in the repository and never read the database, so
+nothing of any account can appear on them (only the downloads touch it, to count the requests of a client address).
 """
 
 from django.contrib.auth.decorators import login_not_required
@@ -69,6 +69,13 @@ def example_applications(request, slug: str):
 def example_match(request, slug: str):
     """An example's match: headline numbers, which choice applicants got, who matched where, and the checks."""
     return run_views.match_page(request, example_pages(slug))
+
+
+@login_not_required
+@require_safe
+def example_groups(request, slug: str):
+    """An example's outcomes by applicant group: each group's path from applications to the match."""
+    return run_views.groups_page(request, example_pages(slug))
 
 
 @login_not_required

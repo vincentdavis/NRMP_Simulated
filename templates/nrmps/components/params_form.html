@@ -18,6 +18,13 @@
         <input type="hidden" name="form_id" value="reset_origin">
       </form>
     {% endif %}
+    {% if group_templates %}
+      <form id="group-template" method="post" class="hidden"
+            data-confirm="Replace the applicant groups with the template's? Every other parameter stays as it is saved; changes that are not saved are lost.">
+        {% csrf_token %}
+        <input type="hidden" name="form_id" value="group_template">
+      </form>
+    {% endif %}
     <details class="collapse collapse-arrow bg-base-200">
       <summary class="collapse-title font-medium">Presets and parameter files</summary>
       <div class="collapse-content space-y-4">

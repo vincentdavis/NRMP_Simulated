@@ -85,6 +85,7 @@ EXAMPLE_PAGES = {
     "nrmps:example_pre_interview": "pre_interview",
     "nrmps:example_applications": "applications",
     "nrmps:example_match": "match",
+    "nrmps:example_groups": "groups",
 }
 # The files of an example that its summary describes as downloads of a dataset: name, title and media type.
 EXAMPLE_FILES = (

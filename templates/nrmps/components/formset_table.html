@@ -2,13 +2,15 @@
 {% comment %}
   A list parameter (applicant groups, attributes, tiers ...) as an editable table (parameter: view, a FormsetView).
   "Add row" copies the formset's empty form (Alpine `formsetRows` in static/js/site.js); a row is removed by ticking
-  Remove and saving.
+  Remove and saving. The applicant groups also get what they are for, their settings in words (updated with the
+  preview) and the group templates.
 {% endcomment %}
 {% with help_id="list-"|add:view.prefix|add:"-help" %}
 <fieldset id="list-{{ view.prefix }}" class="fieldset mt-3" x-data="formsetRows('{{ view.prefix }}')"
           aria-describedby="{{ help_id }}">
   <legend class="fieldset-legend">{{ view.spec.title }}</legend>
   <p class="text-sm text-base-content/70" id="{{ help_id }}">{{ view.spec.description }}</p>
+  {% if view.prefix == "applicants__groups" %}{% include "nrmps/partials/_groups_intro.html" %}{% endif %}
   {% for error in view.errors %}<p class="text-sm text-error" role="alert">{{ error }}</p>{% endfor %}
   {% for error in view.formset.non_form_errors %}<p class="text-sm text-error" role="alert">{{ error }}</p>{% endfor %}
   {{ view.formset.management_form }}
@@ -48,5 +50,9 @@
   <div>
     <button type="button" class="btn btn-sm btn-outline mt-1" @click="add()" :disabled="full">Add row</button>
   </div>
+  {% if view.prefix == "applicants__groups" %}
+    {% include "nrmps/partials/_group_summary.html" %}
+    {% include "nrmps/partials/_group_templates.html" %}
+  {% endif %}
 </fieldset>
 {% endwith %}

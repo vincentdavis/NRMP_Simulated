@@ -29,7 +29,16 @@ from .params import DEFAULT_SEED, SimulationParams, load_params
 from .params_forms import IMPLEMENTED_SECTIONS, ParamsForm
 from .pipeline import get_pipeline, needs_run, pipeline_summary
 from .population_csv import MAX_UPLOAD_BYTES, MAX_UPLOAD_ROWS, columns, digest, parse_population_csv
-from .presets import PRESETS, USER_PREFIX, preset_options, preset_params, resolve_preset, saved_params
+from .presets import (
+    GROUP_TEMPLATES,
+    PRESETS,
+    USER_PREFIX,
+    group_template_params,
+    preset_options,
+    preset_params,
+    resolve_preset,
+    saved_params,
+)
 from .previews import market_preview
 from .quotas import QuotaError, check_preset_quota, check_simulation_quota
 from .ratelimit import MESSAGE as RATE_MESSAGE
@@ -377,6 +386,9 @@ def simulation_manage(request, pk: int):
         elif request.POST.get("form_id") == "reset_origin":
             _reset_origin(request, sim, current)
             return redirect(reverse("nrmps:simulation_manage", kwargs={"pk": sim.pk}) + "#parameters")
+        elif request.POST.get("form_id") == "group_template":
+            _apply_group_template(request, sim, current)
+            return redirect(reverse("nrmps:simulation_manage", kwargs={"pk": sim.pk}) + "#list-applicants__groups")
         elif request.POST.get("form_id") == "save_preset":
             _save_preset(request, sim)
             return redirect(reverse("nrmps:simulation_manage", kwargs={"pk": sim.pk}) + "#parameters")
@@ -390,6 +402,7 @@ def simulation_manage(request, pk: int):
 
     context = manage_context(request, sim, form=form, params_form=params_form)
     options = preset_options(request.user)
+    context["group_templates"] = list(GROUP_TEMPLATES.items())
     context["builtin_presets"] = [option for option in options if not option.own]
     context["own_presets"] = [option for option in options if option.own]
     context["preview"] = market_preview(current, sim.uploads_by_side())
@@ -509,6 +522,22 @@ def _apply_preset(request: HttpRequest, sim: Simulation, current: SimulationPara
     sim.origin = origin_record(PRESET, title, params, request.POST.get("preset", ""))
     sim.save(update_fields=["params", "origin", "updated_at"])
     messages.success(request, f"Applied the preset “{title}”: every parameter now comes from it (the seed is kept).")
+
+
+def _apply_group_template(request: HttpRequest, sim: Simulation, current: SimulationParams) -> None:
+    """Replace the simulation's applicant groups with a group template's, keeping every other saved parameter."""
+    key = request.POST.get("template", "")
+    if key not in GROUP_TEMPLATES:
+        messages.error(request, "Choose one of the group templates.")
+        return
+    template = GROUP_TEMPLATES[key]
+    params = group_template_params(key, current)
+    sim.set_params(params)
+    sim.save(update_fields=["params", "updated_at"])
+    message = f"The applicant groups now come from the template “{template.title}”; every other parameter is as it was."
+    if template.needs_signals and not params.signals.tiers:
+        message += " Its groups differ in signals: add signal tiers in the Signals section for that to matter."
+    messages.success(request, message)
 
 
 def _reset_origin(request: HttpRequest, sim: Simulation, current: SimulationParams) -> None:
