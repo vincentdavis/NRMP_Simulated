@@ -586,3 +586,18 @@ applications; `nrmp_run`, `seed_demo`, `nrmp_cleanup` and `predeploy` commands; 
 with a proxy-aware client IP; CI with ruff, format, codespell, mypy, the migrations check, `check --deploy`, tests on
 SQLite and PostgreSQL, Playwright + axe and a Docker build; a CI check that fails when a template uses a class
 missing from the built CSS; a CSV round trip checked by population digest.
+
+**2026-12-06: the tightness warning follows the NRMP's numbers.** The warning's band, 0.7 to 1.6 applicants per
+position, came from the review's parameter appendix without a source, and four specialties exceed 1.6. The NRMP's
+*Results and Data: 2026 Main Residency Match* gives 48,050 applicants who certified rank lists for 44,344 positions
+(about 1.08; 1.17 per PGY-1 position in Table 5, between 1.15 and 1.25 every year since 2017). By specialty
+(Tables 11A–C), applicants of every type whose first or only choice it was, per position, run from 0.85 (Family
+Medicine) to 1.83 (Dermatology; Plastic Surgery 1.77, Neurological Surgery 1.71, Orthopaedic Surgery 1.66), and
+counting everyone who ranked the specialty, about 1.9 at most (computed from the tables). The band is now 0.7 to 2.0
+(`params.USUAL_TIGHTNESS`), and the warning cites those three figures instead of the band (`params.NRMP_TIGHTNESS`):
+"4,000 applicants for 1,333 positions is 3.00 applicants per position, so at most 33% of applicants can match. The
+NRMP's 2026 Main Match had 1.08 overall and 0.85 to 1.83 by specialty; check that Applicants counts people, not
+applications." The glossary and "How the Match works" give the same figures; the latter cites the report and says
+why programs see far more applications than positions. Only these summary figures are quoted: the NRMP's reports ask
+for written permission to reproduce their data or to use it in connection with algorithms or other tools, so
+calibrating presets from its tables needs that permission first (datarequest@nrmp.org).

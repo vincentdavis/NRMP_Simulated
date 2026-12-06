@@ -31,8 +31,13 @@ MAX_SIGNAL_TIERS = 5
 MAX_PAIRS = 50_000_000
 MAX_POSITIONS = 200_000
 DEFAULT_SEED = 1234
-# Applicants per position outside this band get a warning (NRMP 2026 Main Match: 48,050 / 44,344, about 1.08).
-USUAL_TIGHTNESS = (0.7, 1.6)
+# Applicants per position outside this band get a warning. NRMP, Results and Data: 2026 Main Residency Match (May
+# 2026): 48,050 applicants certified rank lists for 44,344 positions, about 1.08 (1.17 per PGY-1 position, Table 5;
+# 1.15 to 1.25 every year since 2017). By specialty, applicants of every type whose first or only choice it was per
+# position (Tables 11A-C, computed): 0.85 (Family Medicine) to 1.83 (Dermatology); counting everyone who ranked the
+# specialty, about 1.9 at most.
+USUAL_TIGHTNESS = (0.7, 2.0)
+NRMP_TIGHTNESS = "The NRMP's 2026 Main Match had 1.08 overall and 0.85 to 1.83 by specialty"
 SHARE_TOLERANCE = 1e-6
 
 Level = Literal["basic", "advanced"]
@@ -796,12 +801,11 @@ def tightness_warning(n_applicants: int, n_positions: int) -> str | None:
     low, high = USUAL_TIGHTNESS
     if low <= ratio <= high:
         return None
-    usual = f"NRMP matches usually have between {low:g} and {high:g}"
     if ratio > high:
-        effect = f"at most {n_positions / n_applicants:.0%} of applicants can match. {usual}; check that "
+        effect = f"at most {n_positions / n_applicants:.0%} of applicants can match. {NRMP_TIGHTNESS}; check that "
         effect += "Applicants counts people, not applications."
     else:
-        effect = f"at least {1 - n_applicants / n_positions:.0%} of positions stay unfilled. {usual}."
+        effect = f"at least {1 - n_applicants / n_positions:.0%} of positions stay unfilled. {NRMP_TIGHTNESS}."
     market = f"{n_applicants:,} applicants for {n_positions:,} positions"
     return f"{market} is {ratio:.2f} applicants per position, so {effect}"
 

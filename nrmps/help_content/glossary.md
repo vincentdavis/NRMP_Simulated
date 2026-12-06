@@ -12,7 +12,9 @@ Agreement ($\rho$)
 
 Applicants per position
 : Applicants divided by positions: how tight the market is. It follows from the Applicants and Positions you set;
-  the NRMP's 2026 Main Match had about 1.08.
+  the NRMP's 2026 Main Match had about 1.08 overall, and from 0.85 (Family Medicine) to 1.83 (Dermatology) by
+  specialty, counting the applicants whose first choice the specialty was. The parameter page warns below 0.7 and
+  above 2.
 
 Blocking pair
 : An applicant and a program that both rank each other above what the match gave them. A stable match has none.

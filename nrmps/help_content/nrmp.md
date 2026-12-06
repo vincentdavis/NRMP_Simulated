@@ -21,7 +21,11 @@ Programs
 
 Positions
 : A program's capacity: the most applicants it can match. With about 1.08 applicants per position the market is
-  tight on average, and much tighter in some specialties.
+  tight on average. By specialty it runs from about 0.85 applicants per position in Family Medicine, which left
+  hundreds of positions unfilled, to 1.83 in Dermatology, counting the applicants whose first choice the specialty
+  was (NRMP, [Results and Data: 2026 Main Residency Match](https://www.nrmp.org/match-data/), Tables 11A–C).
+  Every program receives far more applications than it has positions, because each applicant applies to many
+  programs.
 
 ## The timeline
 

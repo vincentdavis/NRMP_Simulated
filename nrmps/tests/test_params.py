@@ -359,14 +359,24 @@ def test_any_valid_parameters_survive_the_form(seed, n, ratio, size, rho, noise,
         (
             (5000, 600),
             "5,000 applicants for 600 positions is 8.33 applicants per position, so at most 12% of applicants can "
-            "match. NRMP matches usually have between 0.7 and 1.6; check that Applicants counts people, not "
-            "applications.",
+            "match. The NRMP's 2026 Main Match had 1.08 overall and 0.85 to 1.83 by specialty; check that Applicants "
+            "counts people, not applications.",
         ),
         (
             (500, 800),
             "500 applicants for 800 positions is 0.62 applicants per position, so at least 38% of positions stay "
-            "unfilled. NRMP matches usually have between 0.7 and 1.6.",
+            "unfilled. The NRMP's 2026 Main Match had 1.08 overall and 0.85 to 1.83 by specialty.",
         ),
+        # Competitive specialties: Dermatology had 1.83 applicants per position (NRMP 2026, Tables 11A-C).
+        ((1830, 1000), None),
+        ((2000, 1000), None),
+        (
+            (2100, 1000),
+            "2,100 applicants for 1,000 positions is 2.10 applicants per position, so at most 48% of "
+            "applicants can match. The NRMP's 2026 Main Match had 1.08 overall and 0.85 to 1.83 by specialty; check "
+            "that Applicants counts people, not applications.",
+        ),
+        ((700, 1000), None),
     ],
 )
 def test_the_tightness_warning_says_what_follows(counts, message):
