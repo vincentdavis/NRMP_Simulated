@@ -1,0 +1,46 @@
+{% load help_tags %}
+{% comment %}
+  Where the parameters came from and what has changed since (nrmps.origins.origin_status), under the Parameters
+  heading. The preview sends it again (out of band) after each edit, so it follows the form as it is edited.
+  Context: origin (or None); origin_oob: sent with the preview. Its reset button submits the form #reset-origin.
+{% endcomment %}
+<div id="params-origin" class="rounded-box bg-base-200 px-4 py-3 text-sm"{% if origin_oob %} hx-swap-oob="true"{% endif %}>
+  {% if origin %}
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span class="badge badge-sm badge-outline">{% if origin.is_preset %}Preset{% else %}File{% endif %}</span>
+      <span class="font-semibold break-all">{{ origin.title }}</span>
+      <span class="text-base-content/70">
+        {% if origin.changes %}{{ origin.changes|length }} change{{ origin.changes|length|pluralize }}{% else %}unchanged{% endif %}{% if origin.unsaved %}; {{ origin.unsaved }} edit{{ origin.unsaved|pluralize }} not saved{% endif %}
+      </span>
+      {% if origin.resettable %}{% if origin.changes or origin.unsaved %}
+        {# The form is outside this block (params_form.html), which each preview replaces: a dialog open on it stays valid. #}
+        <span class="ms-auto flex items-center gap-1">
+          <button type="submit" form="reset-origin" class="btn btn-xs btn-outline">Reset to the {% if origin.is_preset %}preset{% else %}file{% endif %}</button>
+          {% help_icon "action" "reset_origin" %}
+        </span>
+      {% endif %}{% endif %}
+    </div>
+    {% if origin.changes %}
+      <ul class="mt-2 space-y-0.5" aria-label="Changes from the {% if origin.is_preset %}preset{% else %}file{% endif %}">
+        {% for change in origin.changes|slice:":8" %}
+          {% include "nrmps/partials/_origin_change.html" %}
+        {% endfor %}
+      </ul>
+      {% if origin.changes|length > 8 %}
+        <details class="mt-1">
+          <summary class="cursor-pointer text-base-content/70">{{ origin.changes|length|add:"-8" }} more</summary>
+          <ul class="mt-1 space-y-0.5">
+            {% for change in origin.changes|slice:"8:" %}
+              {% include "nrmps/partials/_origin_change.html" %}
+            {% endfor %}
+          </ul>
+        </details>
+      {% endif %}
+    {% endif %}
+  {% else %}
+    <p class="text-base-content/70">
+      No preset recorded: these parameters were set before the page recorded presets. Apply a preset under “Presets
+      and parameter files” to start again from one; this line then lists what you change.
+    </p>
+  {% endif %}
+</div>

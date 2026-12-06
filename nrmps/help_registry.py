@@ -73,7 +73,17 @@ ACTIONS: dict[str, HelpEntry] = {
         _("Apply preset"),
         _(
             "Replaces every parameter with the preset's (the seed stays, so the same preset gives the same "
-            "market). Parameters you changed without saving are lost."
+            "market). Parameters you changed without saving are lost. The line under the Parameters heading then "
+            "names the preset and lists every parameter you change from it."
+        ),
+        "parameters",
+    ),
+    "reset_origin": HelpEntry(
+        _("Reset to the preset"),
+        _(
+            "Undoes the changes listed above it: every parameter goes back to the value of the preset (or the "
+            "parameter file) the simulation's parameters came from, as it was when it was applied. The seed stays; "
+            "parameters you changed without saving are lost."
         ),
         "parameters",
     ),
@@ -81,7 +91,8 @@ ACTIONS: dict[str, HelpEntry] = {
         _("Save as preset"),
         _(
             "Saves the simulation's saved parameters (not changes you have not saved, and not the seed) as a preset "
-            "of yours: new simulations and Apply preset can then start from it."
+            "of yours: new simulations and Apply preset can then start from it, and this simulation's parameters "
+            "are then based on it."
         ),
         "parameters",
     ),
@@ -314,6 +325,7 @@ PAGES: dict[str, PageHelp] = {
             "save_params",
             "save_and_run",
             "apply_preset",
+            "reset_origin",
             "save_preset",
             "load_params",
             "upload",

@@ -24,9 +24,8 @@ from .charts import (
     run_charts,
     sorting,
 )
-from .help_registry import param_value
 from .models import IMPLEMENTED_STAGES, SimulationRun
-from .params import SimulationParams, iter_fields, list_fields
+from .origins import param_differences
 from .runs import RunData
 
 # --- What the runs share --------------------------------------------------------------------------------------------
@@ -250,39 +249,13 @@ def key_numbers(a: RunData, b: RunData) -> list[dict[str, Any]]:
 # --- The parameters that differ -------------------------------------------------------------------------------------
 
 
-def _list_text(items: list[dict[str, Any]], other: list[dict[str, Any]]) -> str:
-    """Return a list parameter in a few words: how many rows and their names; "other values" when only values differ."""
-    names = [str(item.get("name") or item.get("key") or "") for item in items]
-    text = f"{len(items)}: {', '.join(names)}" if any(names) else f"{len(items)} rows"
-    same_names = names == [str(item.get("name") or item.get("key") or "") for item in other]
-    return f"{text} (other values)" if same_names else text
-
-
 def parameter_differences(a: SimulationRun, b: SimulationRun) -> list[dict[str, str]]:
     """Return the implemented parameters whose values differ between the runs, in the order of the parameter form.
 
     Each row has the parameter's section and title and both values as text; the seed is one of them. A list (the
-    applicant groups, say) is one row, with its rows' names.
+    applicant groups, say) is one row, with its rows' names (`origins.param_differences`).
     """
-    data = [run.get_params().to_json_data() for run in (a, b)]
-    sections = [name for name in SimulationParams.model_fields if name != "schema_version"]
-    titles = {name: SimulationParams.model_fields[name].title or name for name in sections}
-    found: list[tuple[int, int, dict[str, str]]] = []
-
-    def add(path: str, title: str, mine: str, theirs: str) -> None:
-        section = path.split(".")[0]
-        row = {"section": titles[section], "title": title, "a": mine, "b": theirs}
-        found.append((sections.index(section), len(found), row))
-
-    for spec in iter_fields(SimulationParams):
-        mine, theirs = (_get(side, *spec.path.split(".")) for side in data)
-        if spec.implemented and mine != theirs:
-            add(spec.path, spec.title, param_value(mine), param_value(theirs))
-    for path, field, _item in list_fields():
-        mine, theirs = (_get(side, *path.split(".")) or [] for side in data)
-        if mine != theirs:
-            add(path, field.title or path, _list_text(mine, theirs), _list_text(theirs, mine))
-    return [row for _section, _order, row in sorted(found, key=lambda entry: entry[:2])]
+    return param_differences(a.get_params(), b.get_params())
 
 
 # --- Charts: both runs on one question ------------------------------------------------------------------------------

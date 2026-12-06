@@ -524,6 +524,20 @@ parameters with a blank seed load as 1234; migration `0020` gives each simulatio
 latest run (so its next run repeats it), or 1234 when it has none. Runs that drew a seed keep `seed_was_drawn`, and
 their page still says so. The panel beside the form is now headed "Resulting Market".
 
+**2026-12-06: the page keeps showing the preset.** After Apply preset the page reloaded with the presets box closed
+and the choice back on its first option, so nothing said which preset the parameters came from. A simulation now
+records its origin (`Simulation.origin`, `nrmps/origins.py`): the preset (built in or saved) or the parameter file
+that set its parameters, with those parameters as they were, without the seed. New simulations, Apply preset, the
+demo, Load parameters, Save as preset (the simulation is then based on the new preset) and Duplicate record it; runs
+keep a copy (`SimulationRun.origin`). Under the Parameters heading a line names the origin and lists every parameter
+changed from it ("Applicants (Market): 60 → 75"), each linked to its field, with a "Reset to the preset" button
+(restores the recorded parameters, keeping the seed). The preview sends the line again with each edit (out of band),
+so it follows the form and marks edits not yet saved; the "Resulting Market" panel repeats it in one line. The preset
+choice starts on the simulation's preset, the simulations list names each one's preset, and a run's summary says
+which preset its parameters were based on and what was changed (the saved examples too). Simulations from before
+have no record; when their parameters equal a built-in preset (the seed aside) they are shown as that preset. The
+comparison page's list of differing parameters now comes from the same function (`origins.param_differences`).
+
 **Worth a decision:** the NRMP-like market is the simulator's default, not a calibration: its match rate is 92.2%
 of applicants with a rank order list. If the public example should resemble the published figures of the Main
 Residency Match, a calibrated preset would come first (it was discussed and is not started).
