@@ -7,9 +7,12 @@ abstract: >-
   to applicant-proposing deferred acceptance. Runs are reproducible from their parameters and seed and record the
   model and engine versions they used. Independent; not affiliated with the National Resident Matching Program.
 type: software
+version: "0.1.0"
+date-released: "2026-12-06"
 authors:
   - family-names: Davis
     given-names: Vincent
+    orcid: "https://orcid.org/0009-0008-9579-7740"
 repository-code: "https://github.com/vincentdavis/NRMP_Simulated"
 url: "https://nrmp-simulated.heteroskedastic.org"
 license: MIT
