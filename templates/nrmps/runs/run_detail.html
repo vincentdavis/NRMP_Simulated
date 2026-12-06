@@ -88,6 +88,19 @@
   <section class="card bg-base-100 shadow-xl mb-6" aria-labelledby="params-title">
     <div class="card-body">
       <h2 id="params-title" class="card-title">Parameters of this run</h2>
+      {% if origin %}
+        <p class="text-sm">
+          Based on the {% if origin.is_preset %}preset{% else %}parameter file{% endif %}
+          <span class="font-medium break-all">{{ origin.title }}</span>{% if origin.changes %}, with {{ origin.changes|length }} change{{ origin.changes|length|pluralize }}:{% else %}, unchanged.{% endif %}
+        </p>
+        {% if origin.changes %}
+          <ul class="text-sm list-disc ms-5">
+            {% for change in origin.changes %}
+              <li>{{ change.title }} <span class="text-base-content/70">({{ change.section }})</span>: <span class="tabular-nums">{{ change.a }} → {{ change.b }}</span></li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endif %}
       <details class="collapse collapse-arrow bg-base-200">
         <summary class="collapse-title font-medium">Show the parameters</summary>
         <div class="collapse-content">

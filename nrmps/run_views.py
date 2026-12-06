@@ -33,6 +33,7 @@ from .engine.validate import COUNT_CHECKS, FLAG_CHECKS
 from .examples import Example, SavedRun
 from .exceptions import SimulationError
 from .models import IMPLEMENTED_STAGES, RunArtifact, SimulationRun, StageRun
+from .origins import OriginStatus, origin_status
 from .params_forms import ParamsForm
 from .population_csv import plain_csv_lines, population_csv_lines
 from .ratelimit import rate_limit
@@ -163,6 +164,14 @@ def _chips(keys: tuple[str, ...], values: np.ndarray) -> list[tuple[str, float]]
 
 
 # --- Summary ----------------------------------------------------------------------------------------------------------
+
+
+def _run_origin(run: SimulationRun) -> OriginStatus | None:
+    """Return the preset or file a run's parameters came from and what was changed, or None if that is not known."""
+    try:
+        return origin_status(run.origin or {}, run.get_params())
+    except ValueError:
+        return None
 
 
 def _param_groups(run: SimulationRun) -> list[dict[str, Any]]:
@@ -326,6 +335,7 @@ def summary_page(request: HttpRequest, pages: RunPages) -> HttpResponse:
         stage_rows=_stage_rows(run, pages.stage_records()),
         outcome_views=_outcomes(run.metrics or {}),
         param_groups=_param_groups(run),
+        origin=_run_origin(run),
         pairs_download=pages.pairs_download,
         stage_downloads=stage_results,
         highlights=highlights(pages),
