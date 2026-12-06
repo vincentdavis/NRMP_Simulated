@@ -30,6 +30,7 @@ MAX_SIGNAL_TIERS = 5
 # Hard limit on applicants x programs (model_spec.md §12.10); deployments set lower limits in the settings.
 MAX_PAIRS = 50_000_000
 MAX_POSITIONS = 200_000
+DEFAULT_SEED = 1234
 # Applicants per position outside this band get a warning (NRMP 2026 Main Match: 48,050 / 44,344, about 1.08).
 USUAL_TIGHTNESS = (0.7, 1.6)
 SHARE_TOLERANCE = 1e-6
@@ -96,13 +97,12 @@ def _shares_sum_to_one(shares: list[float], what: str) -> None:
 class RunParams(ParamGroup):
     """How a run is seeded and repeated."""
 
-    seed: int | None = param(
-        None,
+    seed: int = param(
+        DEFAULT_SEED,
         title="Random seed",
         description=(
             "Runs with the same seed and parameters give identical results, and changing one parameter then changes "
-            "only what depends on it. Leave blank to draw a new seed for every run (the seed used is stored with the "
-            "results)."
+            "only what depends on it. Another seed gives another draw of the same market and process."
         ),
         ge=0,
         le=2**63 - 1,
@@ -933,7 +933,7 @@ class SimulationParams(ParamGroup):
         data: dict[str, Any] = _implemented(type(self), self.to_json_data())
         return data
 
-    def with_seed(self, seed: int | None) -> SimulationParams:
+    def with_seed(self, seed: int) -> SimulationParams:
         """Return a validated copy with `run.seed` replaced (raises ValidationError for a bad seed)."""
         data = self.to_json_data()
         data["run"]["seed"] = seed
@@ -1045,12 +1045,18 @@ def market_counts(
 
 
 def _upgrade_v1(data: dict[str, Any]) -> dict[str, Any]:
-    """Upgrade schema v1 to v2, where the market is three counts: applicants, programs and positions.
+    """Upgrade schema v1 to v2, where the market is three counts and the seed is never blank.
 
     v1 derived the positions from a ratio (applicants per position) and, when the number of programs was blank, the
     programs from a mean size (positions per program); v2 stores both counts, computed the same way (`market_counts`),
     so an upgraded simulation generates the same market. Values that cannot be converted stay for validation to report.
+    A blank v1 seed (every run drew its own) becomes the default seed; migration 0020 gave the simulations with a blank
+    seed their latest run's seed first.
     """
+    run = dict(data.get("run") or {})
+    if run.get("seed", 0) is None:
+        del run["seed"]
+    data = {**data, "run": run}
     market = dict(data.get("market") or {})
     try:
         counts = market_counts(

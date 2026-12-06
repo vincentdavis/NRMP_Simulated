@@ -9,7 +9,6 @@ Continuous pair values are not stored; `RunData` recomputes them for the pages a
 
 import hashlib
 import logging
-import secrets
 import time
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
@@ -144,9 +143,7 @@ def start_run(simulation: Simulation, user: Any = None, *, notify: bool = False)
                 params = simulation.get_params()
             except ValidationError as exc:
                 raise SimulationError("The saved parameters are not valid. Open them, fix them and save.") from exc
-            drawn = params.run.seed is None
-            seed = secrets.randbits(63) if drawn else int(params.run.seed or 0)
-            params = params.with_seed(seed)
+            seed = params.run.seed
             uploads = {upload.side: upload for upload in simulation.uploads.all()}
             started = time.perf_counter()
             try:
@@ -168,7 +165,7 @@ def start_run(simulation: Simulation, user: Any = None, *, notify: bool = False)
                 params=params.to_json_data(),
                 params_hash=params.params_hash(),
                 seed=seed,
-                seed_was_drawn=drawn,
+                seed_was_drawn=False,
                 population_source=labels,
                 population_digest=population_digest(population),
                 fingerprints=prints,

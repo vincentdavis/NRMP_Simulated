@@ -66,14 +66,12 @@ def test_runs_repeat_exactly_and_match_the_engine(finished_run, simulation, user
     assert population_digest(direct.population) == finished_run.population_digest
 
 
-def test_blank_seed_draws_a_new_seed_per_run(simulation, user):
-    _set_params(simulation, run={"seed": None})
+def test_every_run_uses_the_parameters_seed(simulation, user):
     first, second = run_now(simulation, user), run_now(simulation, user)
-    assert first.seed_was_drawn
-    assert second.seed_was_drawn
-    assert first.seed != second.seed
+    assert (first.seed, second.seed) == (12345, 12345)
+    assert not first.seed_was_drawn
     assert first.params["run"]["seed"] == first.seed
-    assert first.population_digest != second.population_digest
+    assert first.population_digest == second.population_digest
 
 
 def test_changing_noise_keeps_the_population(finished_run, simulation, user):

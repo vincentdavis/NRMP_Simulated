@@ -7,9 +7,9 @@ import pytest
 from django.urls import reverse
 
 from nrmps.models import PopulationUpload, SavedPreset, Simulation
-from nrmps.params import SimulationParams, load_params, market_counts
+from nrmps.params import DEFAULT_SEED, SimulationParams, load_params, market_counts
 from nrmps.pipeline import StageState, pipeline_summary
-from nrmps.presets import preset_options, resolve_preset
+from nrmps.presets import preset_options, resolve_preset, saved_params
 
 from .conftest import SMALL_PARAMS
 
@@ -96,6 +96,7 @@ def test_the_parameters_download_and_load_back(auth_client, simulation, user):
 def test_a_file_without_a_seed_keeps_the_simulations_seed(auth_client, simulation):
     seed = simulation.get_params().run.seed
     data = SimulationParams.model_validate({"market": market_counts(70, n_programs=8)}).to_json_data()
+    del data["run"]["seed"]
     auth_client.post(
         reverse("nrmps:params_import", kwargs={"pk": simulation.pk}), {"file": _upload(json.dumps(data).encode())}
     )
@@ -139,8 +140,8 @@ def test_saving_a_preset_stores_the_parameters_without_the_seed(auth_client, sim
     body = _save_preset(auth_client, simulation).content.decode()
     assert "Saved the parameters as the preset “Mine”" in body
     preset = SavedPreset.objects.get(owner=user)
-    assert preset.params["run"]["seed"] is None
-    assert load_params(preset.params) == simulation.get_params().with_seed(None)
+    assert "seed" not in preset.params["run"]
+    assert load_params(preset.params) == simulation.get_params().with_seed(DEFAULT_SEED)
     assert "Mine" in auth_client.get(reverse("nrmps:simulation_list")).content.decode()
 
 
@@ -164,8 +165,7 @@ def test_new_simulations_can_start_from_a_saved_preset(auth_client, simulation, 
     assert "Yours" in page
     auth_client.post(reverse("nrmps:simulation_create"), {"name": "From mine", "preset": f"user:{preset.pk}"})
     new = Simulation.objects.get(name="From mine")
-    assert new.get_params().with_seed(None) == simulation.get_params().with_seed(None)
-    assert new.get_params().run.seed is not None
+    assert new.get_params() == simulation.get_params().with_seed(DEFAULT_SEED)
 
 
 def test_a_saved_preset_can_be_applied_to_another_simulation(auth_client, simulation, user):
@@ -179,7 +179,7 @@ def test_a_saved_preset_can_be_applied_to_another_simulation(auth_client, simula
 
 
 def test_presets_of_other_users_cannot_be_used_or_deleted(client, other_user, simulation, user):
-    SavedPreset.objects.create(owner=user, name="Private", params=SimulationParams().with_seed(None).to_json_data())
+    SavedPreset.objects.create(owner=user, name="Private", params=saved_params(SimulationParams()))
     preset = SavedPreset.objects.get()
     assert [option.key for option in preset_options(other_user) if option.own] == []
     with pytest.raises(KeyError):

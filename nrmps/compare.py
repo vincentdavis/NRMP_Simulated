@@ -105,7 +105,7 @@ def same_setup(run: SimulationRun) -> bool:
         draft = run.simulation.get_params()
     except ValidationError:
         return False
-    return draft.with_seed(None).params_hash() == run.get_params().with_seed(None).params_hash()
+    return draft.with_seed(0).params_hash() == run.get_params().with_seed(0).params_hash()
 
 
 # --- Key numbers ----------------------------------------------------------------------------------------------------

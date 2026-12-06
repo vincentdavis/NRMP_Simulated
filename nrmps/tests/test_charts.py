@@ -944,10 +944,10 @@ def test_program_sizes_have_one_bar_per_size_when_there_are_few():
 
 def test_program_sizes_are_grouped_in_whole_ranges_when_there_are_many():
     sizes = np.arange(1, 101)
-    chart = program_sizes(sizes, seed=None)
+    chart = program_sizes(sizes, seed=7)
     payload = chart["payload"]
     assert len(payload["counts"]) == 20
     assert sum(payload["counts"]) == 100
     assert payload["labels"][:2] == ["1\u20135", "6\u201310"]
     assert payload["ranges"][-1] == "96 to 100 positions"
-    assert "without a seed, every run draws its own sizes" in chart["summary"]
+    assert chart["summary"].endswith("Drawn from the seed 7, as a run with these parameters draws them.")

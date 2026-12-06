@@ -162,7 +162,7 @@ def validation_report(markets: int = 200, misreport_markets: int = 20, seed: int
     )
     for market in range(1, markets + 1):
         params = SimulationParams.model_validate(random_params(rng))
-        result = run_pipeline(params, int(params.run.seed or 0))
+        result = run_pipeline(params, params.run.seed)
         population, match = result.population, result.match
         report.applicants += population.n_applicants
         report.programs += population.n_programs

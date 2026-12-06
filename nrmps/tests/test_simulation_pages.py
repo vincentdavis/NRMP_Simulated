@@ -11,7 +11,7 @@ from django.urls import reverse
 from nrmps.engine import ENGINE_VERSION, MODEL_VERSION
 from nrmps.engine.pipeline import run_pipeline
 from nrmps.models import RunArtifact, Simulation, SimulationRun
-from nrmps.params import SimulationParams, load_params
+from nrmps.params import DEFAULT_SEED, SimulationParams, load_params
 from nrmps.params_forms import post_data
 from nrmps.runs import RunData
 
@@ -43,15 +43,14 @@ def _params_post(params: SimulationParams, **changes) -> dict:
 # --- New simulations and parameters ----------------------------------------------------------------------------------
 
 
-def test_new_simulation_starts_with_valid_defaults_and_its_own_seed(auth_client, user):
+def test_new_simulation_starts_with_the_defaults_and_the_default_seed(auth_client, user):
     response = auth_client.post(reverse("nrmps:simulation_create"), {"name": "First"})
     sim = Simulation.objects.get(name="First")
     assert response["Location"] == _manage(sim)
-    params = sim.get_params()
-    assert params.run.seed is not None
-    assert params.with_seed(None) == SimulationParams()
+    assert sim.get_params() == SimulationParams()
+    assert sim.get_params().run.seed == DEFAULT_SEED == 1234
     other = Simulation.objects.create(owner=user, name="Second")
-    assert other.get_params().run.seed != params.run.seed
+    assert other.get_params().run.seed == DEFAULT_SEED
 
 
 def test_untouched_parameter_form_saves(auth_client, simulation):

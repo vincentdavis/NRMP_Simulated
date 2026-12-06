@@ -102,11 +102,6 @@ def test_planned_parameters_do_not_make_anything_stale(finished_run, simulation)
     assert {state for state, _reason in _states(simulation).values()} == {"done"}
 
 
-def test_a_blank_seed_matches_the_last_runs_seed(finished_run, simulation):
-    _save(simulation, run={"seed": None})
-    assert _states(simulation)["population"][0] == "done"
-
-
 def test_a_queued_run_has_its_population_and_the_other_stages_wait(simulation, user):
     run = start_run(simulation, user)
     states = _states(simulation)

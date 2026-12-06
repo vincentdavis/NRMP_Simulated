@@ -8,8 +8,8 @@ description: Common questions answered: why runs repeat, why an applicant with i
 
 ## Why do two runs give the same results?
 
-A simulation has a fixed seed, so runs repeat exactly until you change the seed or a parameter. Clear the seed to
-draw a new one for every run; the run page shows the seed each run used.
+A simulation has a fixed seed (1234 unless you change it), so runs repeat exactly until you change the seed or a
+parameter. To see another draw of the same market, enter another seed; the run page shows the seed each run used.
 
 ## I changed a parameter, but some stages still say Done. Why?
 

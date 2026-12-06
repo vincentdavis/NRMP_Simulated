@@ -127,7 +127,7 @@ nrmps/
 ├── params.py             # SimulationParams: typed, versioned parameter schema (pydantic), the source of truth
 ├── params_forms.py       # Django forms and formsets generated from the schema (the parameter editor, sliders)
 ├── presets.py            # named parameter presets (changes from the defaults)
-├── previews.py           # the live "what these parameters give" panel beside the parameter form
+├── previews.py           # the live "Resulting Market" panel beside the parameter form
 ├── engine/               # model 2.1, pure numpy, no Django: rng (streams, Philox), population, utility, rank,
 │                         #   metrics, applications, signals, invitations, interviews, rol, match (deferred
 │                         #   acceptance), outcomes, validate (checks of every match), pipeline (run_pipeline),

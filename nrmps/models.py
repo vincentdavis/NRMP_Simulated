@@ -6,7 +6,6 @@ stage, the diagnostics and array artifacts. Pair-level values are recomputed fro
 them (model 2.0 makes that exact), so no table grows with applicants x programs.
 """
 
-import secrets
 from typing import Any
 
 from django.contrib.auth.models import AbstractUser
@@ -27,14 +26,9 @@ def default_applicant_meta_preference() -> list[str]:
     return ["program_size", "reputation", "location"]
 
 
-def new_seed() -> int:
-    """Return a random seed that is easy to read and type (up to nine digits)."""
-    return secrets.randbelow(10**9)
-
-
 def default_params() -> dict[str, Any]:
-    """Return the default parameters with a fresh seed, so runs repeat exactly until the seed is changed."""
-    return SimulationParams().with_seed(new_seed()).to_json_data()
+    """Return the default parameters, with the default seed: runs repeat exactly until the seed is changed."""
+    return SimulationParams().to_json_data()
 
 
 class User(AbstractUser):

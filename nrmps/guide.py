@@ -121,6 +121,7 @@ VALUES: dict[str, Callable[[], str]] = {
     "model_version": lambda: MODEL_VERSION,
     "engine_version": lambda: ENGINE_VERSION,
     "app_version": app_version,
+    "default_seed": lambda: str(_defaults().run.seed),
     "default_applicants": lambda: f"{_defaults().market.n_applicants:,}",
     "default_positions": lambda: f"{_defaults().n_positions():,}",
     "default_programs": lambda: f"{_defaults().n_programs():,}",

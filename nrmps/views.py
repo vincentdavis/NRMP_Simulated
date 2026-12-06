@@ -23,8 +23,8 @@ from pydantic import ValidationError
 from .exceptions import SimulationError
 from .forms import NewSimulationForm, PopulationUploadForm, SimulationForm
 from .limits import market_size_error, max_pairs
-from .models import PopulationUpload, SavedPreset, Side, Simulation, User, new_seed
-from .params import SimulationParams, load_params
+from .models import PopulationUpload, SavedPreset, Side, Simulation, User
+from .params import DEFAULT_SEED, SimulationParams, load_params
 from .params_forms import IMPLEMENTED_SECTIONS, ParamsForm
 from .pipeline import get_pipeline, needs_run, pipeline_summary
 from .population_csv import MAX_UPLOAD_BYTES, MAX_UPLOAD_ROWS, columns, digest, parse_population_csv
@@ -257,7 +257,7 @@ def simulation_create(request):
             sim = form.save(commit=False)
             sim.owner = request.user
             try:
-                title, params = resolve_preset(request.user, form.cleaned_data["preset"], new_seed())
+                title, params = resolve_preset(request.user, form.cleaned_data["preset"], DEFAULT_SEED)
             except ValidationError:
                 form.add_error("preset", "That saved preset no longer fits the parameters; choose another.")
             else:
@@ -434,7 +434,7 @@ def demo(request):
         return redirect("nrmps:simulation_list")
     preset = PRESETS[key]
     sim = Simulation(owner=request.user, name=f"Demo: {preset.title}", description=preset.description)
-    sim.set_params(preset_params(key, seed=new_seed()))
+    sim.set_params(preset_params(key, seed=DEFAULT_SEED))
     sim.save()
     return _run_and_redirect(request, sim)
 
@@ -482,7 +482,7 @@ def params_preview(request, pk: int):
 
 def _apply_preset(request: HttpRequest, sim: Simulation, current: SimulationParams) -> None:
     """Replace the simulation's parameters with a preset's (built in or saved), keeping the seed."""
-    seed = current.run.seed if current.run.seed is not None else new_seed()
+    seed = current.run.seed
     try:
         title, params = resolve_preset(request.user, request.POST.get("preset", ""), seed)
     except KeyError:
@@ -576,7 +576,7 @@ def params_import(request, pk: int):
         problems = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors()[:3])
         messages.error(request, f"The parameters in the file are not valid: {problems}.")
         return redirect(target)
-    if params.run.seed is None:
+    if (data.get("run") or {}).get("seed") is None:  # a file without a seed keeps the simulation's
         params = params.with_seed(sim.get_params().run.seed)
     if message := _size_error(params, sim):
         messages.error(request, f"The parameters were not loaded: {message}")

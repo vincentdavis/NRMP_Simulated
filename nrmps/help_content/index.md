@@ -19,7 +19,7 @@ market and of a small market, saved so that everyone sees the same numbers.
 
 1. Create an account and open **Simulations**, then **New simulation**. Pick a preset to start from; the default is
    an NRMP-like market of {{default_applicants}} applicants for {{default_positions}} positions in
-   {{default_programs}} programs. Every simulation gets its own random seed.
+   {{default_programs}} programs. Every simulation starts with the seed {{default_seed}}.
 2. Press **Run**. The run generates the applicants and programs, their true preferences and their noisy views of
    each other, then runs every stage: applications, signals, interview invitations, interviews, rank order lists and
    the match.
@@ -30,8 +30,8 @@ market and of a small market, saved so that everyone sees the same numbers.
    parameters give, and the pipeline at the top of the page says which stages a saved change makes out of date.
 
 A run is reproducible: the same parameters and seed always give exactly the same results, and changing one parameter
-changes only what depends on it. With a blank seed every run draws a new one (the run page shows which). Every page
-has a **Help** button, and "?" buttons explain columns and actions.
+changes only what depends on it. Another seed gives another draw of the same market. Every page has a **Help** button,
+and "?" buttons explain columns and actions.
 
 ## The guide
 

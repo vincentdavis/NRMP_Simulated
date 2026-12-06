@@ -516,6 +516,14 @@ many programs get each number of positions (`charts.program_sizes`, catalog entr
 seed exactly as a run draws them, with one bar per size (or whole ranges when there are more than 30 sizes); it is
 sent again with the preview's HTMX response (out of band), so it follows the form as it is edited.
 
+**2026-12-06: the seed is never blank.** A blank seed drew a new random one for every run, so two runs of the same
+draft differed and the histogram above could not say which positions a run would draw. The seed is now required,
+with 1234 as the default (`params.DEFAULT_SEED`); new simulations, presets and the demo start with it, applying a
+preset keeps the simulation's seed, and an imported parameter file without a seed keeps the simulation's. Stored
+parameters with a blank seed load as 1234; migration `0020` gives each simulation with a blank seed the seed of its
+latest run (so its next run repeats it), or 1234 when it has none. Runs that drew a seed keep `seed_was_drawn`, and
+their page still says so. The panel beside the form is now headed "Resulting Market".
+
 **Worth a decision:** the NRMP-like market is the simulator's default, not a calibration: its match rate is 92.2%
 of applicants with a rank order list. If the public example should resemble the published figures of the Main
 Residency Match, a calibrated preset would come first (it was discussed and is not started).

@@ -77,9 +77,9 @@ def _density(components: list[tuple[float, float, float]], title: str, what: str
 
 
 def _capacities(params: SimulationParams, programs: int, positions: int) -> np.ndarray | None:
-    """Return the positions per program, drawn from the seed as a run would (seed 0 when it is blank)."""
+    """Return the positions per program, drawn from the seed as a run would."""
     try:
-        return generate_capacities(params, params.run.seed or 0, 0, programs, positions)
+        return generate_capacities(params, params.run.seed, 0, programs, positions)
     except PopulationError, ValueError:
         return None
 

@@ -9,7 +9,6 @@ and seed always give the same files.
 """
 
 import json
-import secrets
 import time
 from pathlib import Path
 from typing import Any
@@ -57,8 +56,6 @@ class Command(BaseCommand):
         """Run the engine and report."""
         params = self._params(options["params"])
         seed = options["seed"] if options["seed"] is not None else params.run.seed
-        if seed is None:
-            seed = secrets.randbits(63)
         try:
             params = params.with_seed(seed)
         except ValidationError as exc:

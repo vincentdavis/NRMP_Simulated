@@ -122,7 +122,7 @@ def _changes(draft: SimulationParams, run: SimulationRun, stage: str) -> list[st
     changes = []
     if run.model_version != MODEL_VERSION:
         changes.append("the model version")
-    if draft.run.seed is not None and draft.run.seed != run.seed:
+    if draft.run.seed != run.seed:
         changes.append("the seed")
     now, then = stage_inputs(draft, stage), stage_inputs(run.get_params(), stage)
     for path in STAGE_INPUTS[stage]:
@@ -152,8 +152,7 @@ def get_pipeline(simulation: Simulation) -> list[StageState]:
         in_progress = active.status == SimulationRun.Status.RUNNING
     now_prints: dict[str, str] = {}
     if draft is not None and reference is not None:
-        seed = draft.run.seed if draft.run.seed is not None else reference.seed
-        now_prints = fingerprints(draft.with_seed(seed), seed, upload_sources(simulation.uploads_by_side()))
+        now_prints = fingerprints(draft, draft.run.seed, upload_sources(simulation.uploads_by_side()))
 
     states: list[StageState] = []
     for stage in Stage:

@@ -8,6 +8,7 @@ from hypothesis import strategies as st
 from pydantic import ValidationError
 
 from nrmps.params import (
+    DEFAULT_SEED,
     MAX_PAIRS,
     STAGE_INPUTS,
     ApplicantAttribute,
@@ -61,6 +62,16 @@ def test_schema_v1_markets_load_as_the_same_counts(v1, counts):
     assert (params.market.n_applicants, params.n_programs(), params.n_positions()) == counts
     assert params.schema_version == 2
     assert data["market"] == v1  # the stored data is not changed
+
+
+def test_the_seed_is_never_blank():
+    assert SimulationParams().run.seed == DEFAULT_SEED == 1234
+    assert (("run", "seed"), "int_type") in _errors({"run": {"seed": None}})
+    form = _form(SimulationParams(), run__seed="")
+    assert not form.is_valid()
+    assert "run__seed" in form.scalars.errors
+    # A blank seed of schema v1 (every run drew its own) loads as the default seed.
+    assert load_params({"schema_version": 1, "run": {"seed": None}}).run.seed == DEFAULT_SEED
 
 
 def test_schema_v1_values_that_cannot_be_converted_are_reported():
@@ -315,7 +326,7 @@ def test_form_sections_separate_planned_parameters():
 
 @settings(max_examples=40, deadline=None)
 @given(
-    seed=st.none() | st.integers(0, 2**63 - 1),
+    seed=st.integers(0, 2**63 - 1),
     n=st.integers(10, 5000),
     ratio=st.floats(0.5, 3.0),
     size=st.floats(2.0, 60.0),

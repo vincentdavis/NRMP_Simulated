@@ -12,7 +12,7 @@ built-in preset's key, or "user:<id>" for a saved one.
 from dataclasses import dataclass, field
 from typing import Any
 
-from .params import SimulationParams, load_params
+from .params import DEFAULT_SEED, SimulationParams, load_params
 
 GOLD_SILVER = [{"name": "gold", "count": 3, "boost": 0.8}, {"name": "silver", "count": 5, "boost": 0.4}]
 
@@ -175,7 +175,7 @@ def _merge(base: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def preset_params(key: str, seed: int | None = None) -> SimulationParams:
+def preset_params(key: str, seed: int = DEFAULT_SEED) -> SimulationParams:
     """Return the parameters of preset `key`, with `seed` as the run seed.
 
     Raises KeyError for an unknown preset.
@@ -214,7 +214,7 @@ def preset_options(user: Any) -> list[PresetOption]:
     return options
 
 
-def resolve_preset(user: Any, key: str, seed: int | None) -> tuple[str, SimulationParams]:
+def resolve_preset(user: Any, key: str, seed: int) -> tuple[str, SimulationParams]:
     """Return the title and parameters (with `seed`) of a preset option.
 
     Raises KeyError for an unknown option (or another user's preset), and pydantic's ValidationError for a saved
@@ -234,5 +234,7 @@ def resolve_preset(user: Any, key: str, seed: int | None) -> tuple[str, Simulati
 
 
 def saved_params(params: SimulationParams) -> dict[str, Any]:
-    """Return parameters as a saved preset stores them: the JSON without the seed."""
-    return params.with_seed(None).to_json_data()
+    """Return parameters as a saved preset stores them: the JSON without the seed (applying it keeps the seed)."""
+    data = params.to_json_data()
+    del data["run"]["seed"]
+    return data

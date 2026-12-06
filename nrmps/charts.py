@@ -116,11 +116,11 @@ def requested_histogram(
     return {"edges": histogram["edges"], "counts": histogram["counts"], "requested": requested}
 
 
-def program_sizes(capacity: NDArray[Any], seed: int | None) -> dict[str, Any]:
+def program_sizes(capacity: NDArray[Any], seed: int) -> dict[str, Any]:
     """Return SET-1: how many programs get each number of positions, for the Market section of the parameters.
 
     Sizes are whole numbers, so the bars are whole sizes: one per size when there are at most SIZE_BARS of them, else
-    about SIZE_BINS ranges of equal width. `seed` is the seed the sizes were drawn from (None: an example draw).
+    about SIZE_BINS ranges of equal width. `seed` is the seed the sizes were drawn from.
     """
     sizes = np.asarray(capacity, dtype=np.int64)
     low, high = int(sizes.min()), int(sizes.max())
@@ -139,11 +139,7 @@ def program_sizes(capacity: NDArray[Any], seed: int | None) -> dict[str, Any]:
         f"{sizes.size:,} programs share {int(sizes.sum()):,} positions: {low} to {high} per program, median "
         f"{float(np.median(sizes)):g}, mean {float(sizes.mean()):.1f}."
     )
-    summary += (
-        f" Drawn from the seed {seed}, as a run with these parameters draws them."
-        if seed is not None
-        else " An example draw: without a seed, every run draws its own sizes, with the same spread."
-    )
+    summary += f" Drawn from the seed {seed}, as a run with these parameters draws them."
     rows = [{"label": label, "count": count} for label, count in zip(labels, counts, strict=True)]
     return {"payload": payload, "summary": summary, "rows": rows}
 

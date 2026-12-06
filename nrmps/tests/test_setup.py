@@ -118,7 +118,7 @@ def test_the_preview_uses_uploaded_sides(simulation):
 
 def test_the_page_shows_the_preview_of_the_saved_parameters(auth_client, simulation):
     body = auth_client.get(_manage(simulation)).content.decode()
-    assert "What these parameters give" in body
+    assert "Resulting Market" in body
     assert f'hx-post="{_preview(simulation)}"' in body
     assert "Positions per program" in body
     # The Market section shows how the positions are spread over the programs.
