@@ -183,6 +183,8 @@
   function markDirty(event) {
     const form = event.target instanceof Element ? event.target.closest("form[data-dirty-guard]") : null;
     if (!form || form.dataset.dirty) return;
+    // A control placed in the form that belongs to another one (form="...", the group templates) changes nothing here.
+    if (event.target.form && event.target.form !== form) return;
     form.dataset.dirty = "1";
     form.querySelectorAll("[data-dirty-indicator]").forEach((element) => {
       element.hidden = false;

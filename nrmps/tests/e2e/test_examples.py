@@ -53,7 +53,8 @@ def test_a_visitor_reads_an_example_and_is_led_to_the_demo(page, live):
 
 @pytest.mark.parametrize("base", [SMALL, LARGE])
 @pytest.mark.parametrize(
-    ("tab", "count"), [("", 1), ("population/", 3), ("before-interviews/", 6), ("applications/", 3), ("match/", 5)]
+    ("tab", "count"),
+    [("", 1), ("population/", 3), ("before-interviews/", 6), ("applications/", 3), ("match/", 5), ("groups/", 2)],
 )
 def test_an_examples_tabs_draw_every_chart_for_a_visitor(page, live, base, tab, count):
     errors: list[str] = []
@@ -69,7 +70,8 @@ def test_an_examples_tabs_draw_every_chart_for_a_visitor(page, live, base, tab, 
 
 
 @pytest.mark.parametrize(
-    "path", ["/examples/", SMALL, f"{SMALL}match/", f"{SMALL}applicants/7/", f"{LARGE}applications/"]
+    "path",
+    ["/examples/", SMALL, f"{SMALL}match/", f"{SMALL}applicants/7/", f"{LARGE}applications/", f"{LARGE}groups/"],
 )
 def test_the_examples_have_no_serious_accessibility_violations_in_the_dark_theme(page, live, path):
     page.emulate_media(color_scheme="dark")
@@ -137,3 +139,31 @@ def test_a_long_tables_header_and_names_stay_in_view_while_it_scrolls(page, live
     page.wait_for_function(at_end, arg=region.element_handle())
     assert _header_in_view(page, region)
     assert _overflow(page) == 0
+
+
+def test_a_visitor_compares_the_applicant_groups_and_opens_one(page, live):
+    """The groups tab of the NRMP-like example: its charts, its table, and a group's applicants."""
+    errors: list[str] = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{live}{LARGE}match/")
+    page.get_by_role("link", name="Applicant groups", exact=True).last.click()
+    page.wait_for_url(f"{live}{LARGE}groups/")
+    expect(page.get_by_role("heading", level=1)).to_contain_text("NRMP-like market: applicant groups")
+    _draw_every_chart(page, 2)
+    table = page.get_by_role("region", name="Every stage by applicant group")
+    expect(table.locator("tbody tr")).to_have_count(5)
+    expect(table.locator("tfoot")).to_contain_text("All applicants")
+    # What each group was set to, in words; nothing leads into an account's simulations.
+    expect(page.get_by_role("heading", name="What each group was set to")).to_be_visible()
+    assert page.locator("main a[href*='/simulations/']").count() == 0
+    table.get_by_role("link", name="us_md", exact=True).click()
+    page.wait_for_url(re.compile(rf"{re.escape(live + LARGE)}applicants/\?group=us_md"))
+    expect(page.get_by_role("combobox", name="Group", exact=True)).to_have_value("us_md")
+    expect(page.locator("main")).to_contain_text("The applicants of the group us_md.")
+    groups = set(page.locator("table tbody tr td:nth-child(3)").all_inner_texts())
+    assert groups == {"us_md"}
+    # The select shows another group.
+    page.get_by_role("combobox", name="Group", exact=True).select_option("us_img")
+    page.wait_for_url(re.compile(r"group=us_img"))
+    assert set(page.locator("table tbody tr td:nth-child(3)").all_inner_texts()) == {"us_img"}
+    assert errors == []

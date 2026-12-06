@@ -25,6 +25,8 @@ observed utilities scatter around the identity line, and the funnel's counts add
   strength fifth against the quality fifth of the program they matched to, with the rank correlation of the two),
   `program_fill` (positions filled by program quality fifth) and `match_by_strength` (who matched, by strength
   decile).
+- The Applicant groups tab: `group_outcomes` (who matched in each group) and `group_funnel` (each group's
+  applications, signals, invitations, interviews and programs ranked per applicant), from nrmps.groups.
 """
 
 import math
@@ -40,6 +42,7 @@ from scipy.stats import spearmanr
 from .engine.interviews import pair_views
 from .engine.outcomes import strength_decile
 from .engine.persistence import StageRecord
+from .groups import group_funnel_chart, group_outcomes_chart
 from .params import SimulationParams
 from .runs import RunData, StageRows
 
@@ -1050,6 +1053,7 @@ TAB_CHARTS = {
     "pre_interview": ("applicant_fidelity", "program_fidelity", "perception", "demand"),
     "applications": ("funnel", "applicant_flow", "interviews"),
     "match": ("matched_choice", "list_length", "sorting", "program_fill", "match_by_strength"),
+    "groups": ("group_outcomes", "group_funnel"),
 }
 
 
@@ -1148,4 +1152,8 @@ def run_charts(data: RunData, names: tuple[str, ...] | None = None) -> dict[str,
         charts["program_fill"] = _program_fill_chart(data)
     if "match_by_strength" in wanted:
         charts["match_by_strength"] = _match_by_strength_chart(data)
+    if "group_outcomes" in wanted:
+        charts["group_outcomes"] = group_outcomes_chart(data)
+    if "group_funnel" in wanted:
+        charts["group_funnel"] = group_funnel_chart(data)
     return charts

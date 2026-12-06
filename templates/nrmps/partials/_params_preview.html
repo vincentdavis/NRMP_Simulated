@@ -3,9 +3,9 @@
   What the parameters give (plan step 4.2, nrmps.previews.market_preview): for the saved parameters when the page
   loads, then for the parameters as edited after each change (HTMX from the parameter form, nothing saved).
   Context: preview (or None) and preview_errors; origin: where the parameters came from; oob: also send the Market
-  section's chart of program sizes; origin_oob: also send the line under the Parameters heading.
+  section's chart of program sizes and the applicant groups in words; origin_oob: also send the line under the Parameters heading.
 {% endcomment %}
-{% if oob %}{% include "nrmps/partials/_market_sizes.html" %}{% endif %}
+{% if oob %}{% include "nrmps/partials/_market_sizes.html" %}{% include "nrmps/partials/_group_summary.html" %}{% endif %}
 {% if origin_oob %}{% include "nrmps/partials/_params_origin.html" %}{% endif %}
 {% if preview %}
   {% if origin %}

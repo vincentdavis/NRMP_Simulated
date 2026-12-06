@@ -32,10 +32,13 @@ from .engine.pipeline import SideResult
 from .engine.validate import COUNT_CHECKS, FLAG_CHECKS
 from .examples import Example, SavedRun
 from .exceptions import SimulationError
+from .groups import group_rows
+from .groups import key_numbers as group_key_numbers
 from .models import IMPLEMENTED_STAGES, RunArtifact, SimulationRun, StageRun
 from .origins import OriginStatus, origin_status
 from .params_forms import ParamsForm
 from .population_csv import plain_csv_lines, population_csv_lines
+from .previews import group_lines
 from .ratelimit import rate_limit
 from .runs import (
     APPLICATION_COLUMNS,
@@ -270,10 +273,11 @@ RUN_TABS = [
     ("pre_interview", "Before interviews", "pre_interview"),
     ("applications", "Applications and interviews", "applications"),
     ("match", "Match", "match"),
+    ("groups", "Applicant groups", "groups"),
     ("applicants", "Applicants", "applicants"),
     ("programs", "Programs", "programs"),
 ]
-OUTCOME_TABS = {"applications", "match"}  # only for runs that went on to the match
+OUTCOME_TABS = {"applications", "match", "groups"}  # only for runs that went on to the match
 
 
 def _run_context(pages: RunPages, tab: str, **extra: Any) -> dict[str, Any]:
@@ -468,6 +472,39 @@ def match_page(request: HttpRequest, pages: RunPages) -> HttpResponse:
     return render(request, "nrmps/runs/match.html", context)
 
 
+@require_GET
+def run_groups(request, pk: int, number: int):
+    """Outcomes by applicant group: each group's path from applications to the match, as charts and a table."""
+    return groups_page(request, RunPages(get_run(request, pk, number)))
+
+
+def groups_page(request: HttpRequest, pages: RunPages) -> HttpResponse:
+    """Render the outcomes by applicant group of a user's run, or of a saved example."""
+    run = pages.run
+    data, _applicants, _programs = pages.finished()
+    rows = group_rows(data)
+    if rows is None or not (run.metrics or {}).get("outcomes"):
+        raise Http404("This run has no match")
+    context = _run_context(
+        pages,
+        "groups",
+        stats=group_key_numbers(rows),
+        rows=rows[:-1],
+        total=rows[-1],
+        signals=bool(rows[-1]["signals"]),
+        group_settings=_group_settings(data),
+        charts={name: chart for name, chart in pages.charts(TAB_CHARTS["groups"]).items() if chart},
+    )
+    return render(request, "nrmps/runs/groups.html", context)
+
+
+def _group_settings(data: RunData) -> dict[str, str]:
+    """Return each generated group's settings in words, by name ({} when the applicants were uploaded)."""
+    if data.run.population_source.get("applicants", "generated") != "generated":
+        return {}
+    return {line.name: line.settings for line in group_lines(data.params)}
+
+
 # Filters of the applications table: key -> label.
 APPLICATION_STATUSES = {
     "": "All applications",
@@ -616,12 +653,19 @@ def applicants_page(request: HttpRequest, pages: RunPages) -> HttpResponse:
         keys["interviews"] = totals["interviews"].tolist()
         keys["match"] = np.where(totals["match_rank"] > 0, totals["match_rank"], UNRANKED).tolist()
     indices, sort, order = _order(request, keys, "index")
+    group = request.GET.get("group", "")
+    if group in a.group_names:
+        indices = [i for i in indices if a.group[i] == a.group_names.index(group)]
+    else:
+        group = ""
     context = _run_context(
         pages,
         "applicants",
         sort=sort,
         order=order,
         has_stages=totals is not None,
+        group=group,
+        group_names=a.group_names,
         **_paginate(request, indices, pages.page_sizes),
     )
     rows = []

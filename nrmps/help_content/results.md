@@ -6,8 +6,8 @@ seo_title: Reading the results of a simulated Match
 description: What each number, table and chart of a simulated Match means: match rate, positions filled, sorting, who gets interviews and who matches where.
 ---
 
-A run's pages are tabs: Summary, Population, Before interviews, Applications and interviews, Match, Applicants and
-Programs. Each tab opens with its key numbers, and "?" buttons explain the columns of every table.
+A run's pages are tabs: Summary, Population, Before interviews, Applications and interviews, Match, Applicant
+groups, Applicants and Programs. Each tab opens with its key numbers, and "?" buttons explain the columns of every table.
 
 ## Summary
 
@@ -100,6 +100,23 @@ Checks
 "Who matched" starts with a chart of each strength decile (1 is the weakest tenth of applicants, 10 the strongest):
 the share who matched, who had a rank order list but did not match, and who had no list. Its tables break the match
 rate, the mean choice matched and interviews down by applicant group and by strength decile.
+
+## Applicant groups
+
+Each applicant group through every stage. The first chart shows who matched in each group: the share who matched,
+who had a rank order list but did not match, and who had no list. The second shows each group's applications,
+signals (when there are any), interview invitations, interviews and programs ranked, per applicant of the group. The
+table gives all of these, with the share of the group that had no interview, the match rate (of applicants with a
+list, as NRMP reports count it, and under it the share of all the group's applicants), the unmatched, the share
+matched to their first choice, the mean choice matched and the mean quality percentile of the programs they matched
+to; its last row is all applicants. Under it, each group's settings in words. A group's name opens the list of its
+applicants.
+
+Read a gap between groups through their settings, the only way groups differ ([what a group
+is](/help/model/#applicant-groups)). A group with as many applications but fewer invitations is one programs judge weaker; a
+group that interviews as often but matches less often ranks programs that also want stronger applicants. A small
+group's numbers can be far off by chance: run again with another seed to see how much they move, or compare two runs
+with the same seed that differ only in the groups.
 
 ## Applicants, programs and one agent's page
 

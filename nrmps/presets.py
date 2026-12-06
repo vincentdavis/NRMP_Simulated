@@ -4,6 +4,9 @@ Built-in presets list only what they change from the defaults (`SimulationParams
 result and keeps the simulation's seed, so applying a preset never draws a new market by accident. Every built-in
 preset is validated by the tests and fits within the default size limit, so it runs without a worker.
 
+Group templates (GROUP_TEMPLATES) are smaller starting points: applicant groups for a research question, which replace
+a simulation's groups and keep every other parameter (`group_template_params`).
+
 Users can also save a simulation's parameters as a preset of their own (`nrmps.models.SavedPreset`, stored without
 the seed). `preset_options` lists both kinds for a user, and `resolve_preset` turns a choice into parameters: a
 built-in preset's key, or "user:<id>" for a saved one.
@@ -163,6 +166,102 @@ PRESETS: dict[str, Preset] = {
     ),
 }
 DEFAULT_PRESET = "nrmp_like"
+
+
+@dataclass(frozen=True)
+class GroupTemplate:
+    """Applicant groups for a research question: they replace a simulation's groups and nothing else."""
+
+    title: str
+    question: str  # the question the groups help answer
+    description: str  # what the groups are and what to set or watch
+    groups: tuple[dict[str, Any], ...]
+    needs_signals: bool = False  # the groups differ in signals, which need signal tiers to have any effect
+
+    @property
+    def summary(self) -> str:
+        """Return the groups in brief: each name with its share and what it sets."""
+        words = {
+            "strength_mean": "strength mean {:+g}",
+            "strength_sd": "strength SD {:g}",
+            "applications_mean": "{:g} applications",
+            "n_signals": "at most {} signals",
+        }
+        parts = []
+        for group in self.groups:
+            settings = [f"{group['share']:.0%}"] + [
+                text.format(group[key]) for key, text in words.items() if key in group
+            ]
+            parts.append(f"{group['name']} ({', '.join(settings)})")
+        return "; ".join(parts)
+
+
+# Starting points for studying applicant groups (the parameter page's "Start from a template", and the guide's
+# section on applicant groups). Each changes only applicants.groups; the shares add up to 1.
+GROUP_TEMPLATES: dict[str, GroupTemplate] = {
+    "nrmp_types": GroupTemplate(
+        "NRMP applicant types",
+        "How do US MD and DO seniors, US and international medical graduates fare?",
+        "The default groups: US MD seniors, US DO seniors, US citizen and non-US citizen international medical "
+        "graduates, and others, in NRMP-like shares, with the graduates of US schools judged stronger on average.",
+        tuple(group.model_dump(exclude_defaults=True) for group in SimulationParams().applicants.groups),
+    ),
+    "one_group": GroupTemplate(
+        "One group",
+        "What happens when every applicant is alike, apart from chance?",
+        "Every applicant in one group with one strength distribution: a baseline to compare groups with.",
+        ({"name": "all", "share": 1.0},),
+    ),
+    "signal_users": GroupTemplate(
+        "Signal users and non-users",
+        "What does sending signals do for an applicant, everything else equal?",
+        "Two halves of equal strength: one sends every signal the tiers allow, the other none. Needs signal tiers "
+        "(Signals section); compare their interviews and match rates.",
+        ({"name": "signals", "share": 0.5}, {"name": "no_signals", "share": 0.5, "n_signals": 0}),
+        needs_signals=True,
+    ),
+    "application_volume": GroupTemplate(
+        "Few and many applications",
+        "Does applying to more programs help, and whom does it cost?",
+        "Two halves of equal strength: one applies to 15 programs on average, the other to 60.",
+        (
+            {"name": "apps_15", "share": 0.5, "applications_mean": 15},
+            {"name": "apps_60", "share": 0.5, "applications_mean": 60},
+        ),
+    ),
+    "advising": GroupTemplate(
+        "An advising intervention",
+        "Would coaching a fifth of the applicants to apply more widely and signal change their match rate?",
+        "A fifth of the applicants (advised) apply to 45 programs and send every signal; the rest apply to the "
+        "overall mean and send at most 2. Needs signal tiers (Signals section).",
+        (
+            {"name": "advised", "share": 0.2, "applications_mean": 45},
+            {"name": "usual", "share": 0.8, "n_signals": 2},
+        ),
+        needs_signals=True,
+    ),
+    "strength_gap": GroupTemplate(
+        "A group judged weaker",
+        "How much does a small gap in how programs judge a group change its match rate?",
+        "A minority of 15% whose strength is 0.3 SD lower on average. The model cannot say whether such a gap is real "
+        "or a bias in how programs judge the group: programs see strength only through it.",
+        ({"name": "majority", "share": 0.85}, {"name": "minority", "share": 0.15, "strength_mean": -0.3}),
+    ),
+    "wide_spread": GroupTemplate(
+        "Applicants hard to place",
+        "Does a group of more varied applicants gain at the top what it loses at the bottom?",
+        "A fifth of the applicants with the same average strength but a wider spread (SD 1.6 against 1), for example "
+        "applicants from new schools or non-traditional paths.",
+        ({"name": "typical", "share": 0.8}, {"name": "varied", "share": 0.2, "strength_sd": 1.6}),
+    ),
+}
+
+
+def group_template_params(key: str, params: SimulationParams) -> SimulationParams:
+    """Return `params` with the applicant groups of template `key` (raises KeyError for an unknown template)."""
+    data = params.to_json_data()
+    data["applicants"] = dict(data["applicants"]) | {"groups": [dict(group) for group in GROUP_TEMPLATES[key].groups]}
+    return load_params(data)
 
 
 def _merge(base: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
