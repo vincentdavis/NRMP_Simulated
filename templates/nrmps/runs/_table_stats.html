@@ -1,0 +1,52 @@
+{% load humanize help_tags format_tags %}
+{% comment %}
+  Minimum, mean and maximum of each number column, attribute and weight, and the count of each choice, over the rows
+  that pass the filters; with filters, the mean over every row too, to compare with (context: stats, choice_counts,
+  table, query, page_obj). One table per kind of column, side by side on a wide screen.
+{% endcomment %}
+<p class="text-sm text-base-content/70 mb-2">
+  Over {% if query.active %}the {{ page_obj.paginator.count|intcomma }} {{ table.noun }} that pass the filters (every page){% else %}all {{ table.size|intcomma }} {{ table.noun }}, not only this page{% endif %}.
+</p>
+{% if stats and page_obj.paginator.count %}
+  {% regroup stats by column.section as sections %}
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+    {% for section in sections %}
+      <div class="table-scroll self-start" tabindex="0" role="region" aria-label="Statistics: {% if section.grouper == 'attributes' %}attributes{% elif section.grouper == 'weights' %}weights{% else %}columns{% endif %}">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th scope="col">{% if section.grouper == "attributes" %}Attribute{% elif section.grouper == "weights" %}Weight{% else %}Column{% endif %} {% help_icon "column" "stats.column" section.grouper %}</th>
+              <th scope="col" class="text-right">Min {% help_icon "column" "stats.min" section.grouper %}</th>
+              <th scope="col" class="text-right">Mean {% help_icon "column" "stats.mean" section.grouper %}</th>
+              <th scope="col" class="text-right">Max {% help_icon "column" "stats.max" section.grouper %}</th>
+              {% if query.active %}<th scope="col" class="text-right">Mean of all {% help_icon "column" "stats.overall" section.grouper %}</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for stat in section.list %}
+              {% with texts=stat.texts %}
+                <tr>
+                  <th scope="row" class="font-normal">
+                    {{ stat.column.label }}{% if stat.count < page_obj.paginator.count %} <span class="text-base-content/70 whitespace-nowrap">({{ stat.count|intcomma }} with a value)</span>{% endif %}
+                  </th>
+                  <td class="text-right tabular-nums">{{ texts.0 }}</td>
+                  <td class="text-right tabular-nums font-semibold">{{ texts.1 }}</td>
+                  <td class="text-right tabular-nums">{{ texts.2 }}</td>
+                  {% if query.active %}<td class="text-right tabular-nums text-base-content/70">{{ texts.3 }}</td>{% endif %}
+                </tr>
+              {% endwith %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endfor %}
+  </div>
+  {% for summary in choice_counts %}
+    <p class="text-sm mt-2">
+      <span class="font-medium">{{ summary.column.label }}:</span>
+      {% for item in summary.counts %}<span class="whitespace-nowrap">{{ item.label }} {{ item.count|intcomma }} ({{ item.share|percent }})</span>{% if not forloop.last %} · {% endif %}{% endfor %}
+    </p>
+  {% endfor %}
+{% else %}
+  <p class="text-sm">No {{ table.noun }} pass the filters.</p>
+{% endif %}

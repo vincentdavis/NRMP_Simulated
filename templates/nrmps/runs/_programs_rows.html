@@ -1,0 +1,59 @@
+{% load list_tags humanize help_tags run_tags %}
+{% comment %}The programs on this page (context from run_views._list_page); see _applicants_rows.html.{% endcomment %}
+<div id="table-results" hx-target="#table-results" hx-swap="outerHTML show:none" hx-push-url="true">
+  <input type="hidden" name="sort" value="{{ sort }}" form="table-filters" data-default="{{ table.default_sort }}">
+  <input type="hidden" name="order" value="{{ order }}" form="table-filters" data-default="asc">
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Programs">
+    <table class="table table-zebra table-sm table-pin-col-2 shade-table">
+      <thead hx-boost="true">
+        <tr>
+          {% sort_th "index" "#" "right" help="programs.index" %}
+          {% sort_th "name" "Name" help="programs.name" %}
+          {% sort_th "tier" "Tier" help="programs.tier" %}
+          {% sort_th "quality" "Quality" "right" help="programs.quality" %}
+          <th scope="col" class="text-right">Percentile {% help_icon "column" "programs.percentile" %}</th>
+          {% sort_th "capacity" "Positions" "right" help="programs.capacity" %}
+          {% if has_stages %}
+            {% sort_th "applications" "Applications" "right" help="programs.applications" %}
+            {% sort_th "interviews" "Interviews" "right" help="programs.interviews" %}
+            {% sort_th "fill" "Filled" "right" help="programs.fill" %}
+          {% endif %}
+          <th scope="col">Attributes {% help_icon "column" "programs.attributes" %}</th>
+          <th scope="col">Weights {% help_icon "column" "programs.weights" %}</th>
+          <th scope="col">First choice {% help_icon "column" "programs.first_choice" %}</th>
+          {% sort_th "fidelity" "Fidelity" "right" help="programs.fidelity" %}
+          {% sort_th "popularity" "Ranked first by" "right" help="programs.popularity" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td class="text-right tabular-nums">{{ row.number }}</td>
+            <td class="whitespace-nowrap"><a class="link" href="{% run_url 'program' index=row.number %}">{{ row.name }}</a></td>
+            <td>{{ row.tier }}</td>
+            <td class="text-right tabular-nums {{ row.shade.quality }}">{{ row.quality|floatformat:3 }}</td>
+            <td class="text-right tabular-nums {{ row.shade.percentile }}">{{ row.percentile|floatformat:0 }}</td>
+            <td class="text-right tabular-nums {{ row.shade.capacity }}">{{ row.capacity|intcomma }}</td>
+            {% if has_stages %}
+              <td class="text-right tabular-nums {{ row.shade.applications }}">{{ row.applications|intcomma }}</td>
+              <td class="text-right tabular-nums {{ row.shade.interviews }}">{{ row.interviews|intcomma }}</td>
+              <td class="text-right tabular-nums whitespace-nowrap {{ row.shade.fill }}">
+                {{ row.filled|intcomma }} of {{ row.capacity|intcomma }}{% if row.filled < row.capacity %} <span class="badge badge-warning badge-sm">unfilled</span>{% endif %}
+              </td>
+            {% endif %}
+            <td>{% include "nrmps/components/chips.html" with items=row.attributes places=2 %}</td>
+            <td>{% include "nrmps/components/chips.html" with items=row.weights places=2 %}</td>
+            <td class="whitespace-nowrap"><a class="link" href="{% run_url 'applicant' index=row.first_choice %}">{{ row.first_choice_name }}</a></td>
+            <td class="text-right tabular-nums {{ row.shade.fidelity }}">{{ row.fidelity|floatformat:3 }}</td>
+            <td class="text-right tabular-nums {{ row.shade.popularity }}">{{ row.popularity|intcomma }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="{% if has_stages %}14{% else %}11{% endif %}" class="text-base-content/70">{% if query.active %}No program passes these filters.{% else %}No programs on this page.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div hx-boost="true" hx-swap="outerHTML show:#table-block:top">
+    {% include "nrmps/components/pagination.html" with label="Program pages" %}
+  </div>
+</div>

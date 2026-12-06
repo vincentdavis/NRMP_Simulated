@@ -140,6 +140,34 @@ ACTIONS: dict[str, HelpEntry] = {
         ),
         "csv",
     ),
+    "table_search": HelpEntry(
+        _("Search by name"),
+        _(
+            "Keeps the rows whose name contains what you type, ignoring capitals, with the other filters. The list "
+            "updates as you type, and the address keeps the search, so you can share it or go back to it."
+        ),
+        "results#applicants-programs-and-one-agents-page",
+    ),
+    "table_filters": HelpEntry(
+        _("Filter by column"),
+        _(
+            "Keeps the rows that pass every filter: a range of a number column (both ends included, either may be "
+            "left empty), the values of a column such as the group, or a name another column shows. The filters run "
+            "over every row, not only this page; the count, the statistics and the shading follow them. A filter in "
+            "force shows above the table: its link removes it."
+        ),
+        "results#applicants-programs-and-one-agents-page",
+    ),
+    "table_shading": HelpEntry(
+        _("Shade values"),
+        _(
+            "Shades each number by its size within its own column: five steps of one colour from the column's "
+            "smallest value to its largest among the rows that pass the filters. Columns are not on one scale, so "
+            "compare shades down a column, not across. The numbers stay in the cells. Your browser remembers the "
+            "choice; it is also in the display settings."
+        ),
+        "results#applicants-programs-and-one-agents-page",
+    ),
     "compare_rerun": HelpEntry(
         _("Run B again with A's seed"),
         _(
@@ -183,6 +211,10 @@ COLUMNS: dict[str, HelpEntry] = {
     "applicants.match": _column(
         _("Matched to"), _("The program of the match, and where the applicant had put it on their list.")
     ),
+    "applicants.match_rank": _column(
+        _("Choice matched"),
+        format_lazy("{}{}", _("Where the applicant ranked the program they matched to (blank if unmatched). "), RANK_1),
+    ),
     "applicants.attributes": _column(
         _("Attributes"), _("The applicant's attributes that programs evaluate, on the z-scale."), "model"
     ),
@@ -211,6 +243,7 @@ COLUMNS: dict[str, HelpEntry] = {
     "programs.applications": _column(_("Applications"), _("How many applicants applied to the program.")),
     "programs.interviews": _column(_("Interviews"), _("How many applicants the program interviewed.")),
     "programs.fill": _column(_("Filled"), _("Positions filled in the match, of the program's positions.")),
+    "programs.fill_rate": _column(_("Fill rate"), _("The share of the program's positions filled in the match.")),
     "programs.attributes": _column(
         _("Attributes"), _("The program's attributes that applicants evaluate, on the z-scale."), "model"
     ),
@@ -226,6 +259,22 @@ COLUMNS: dict[str, HelpEntry] = {
     ),
     "programs.popularity": _column(
         _("Ranked first by"), _("How many applicants would rank this program first before interviews.")
+    ),
+    # The statistics of a list's filtered rows.
+    "stats.column": _column(
+        _("Column"),
+        _(
+            "A number column of the list, or one attribute or weight. When some rows have no value (fidelity is "
+            "undefined for an agent whose rankings cannot be compared, the choice matched for the unmatched), it says "
+            "how many have one."
+        ),
+    ),
+    "stats.min": _column(_("Min"), _("The smallest value among the rows that pass the filters, on every page.")),
+    "stats.mean": _column(_("Mean"), _("The average of the rows that pass the filters, on every page.")),
+    "stats.max": _column(_("Max"), _("The largest value among the rows that pass the filters, on every page.")),
+    "stats.overall": _column(
+        _("Mean of all"),
+        _("The average over every row, filtered or not: compare it with the mean of the rows that pass the filters."),
     ),
     # One agent's page: the stages.
     "agent_stages.pre_rank": _column(
@@ -421,18 +470,38 @@ PAGES: dict[str, PageHelp] = {
     ),
     "run_applicants": PageHelp(
         _("The applicants of a run"),
-        _("Every applicant with their attributes, weights, pre-interview results and outcome."),
-        (_("Sort by a column, or open an applicant's page."),),
-        actions=("download_csv",),
-        columns=tuple(key for key in COLUMNS if key.startswith("applicants.")),
+        _(
+            "Every applicant with their attributes, weights, pre-interview results and outcome. Search by name, "
+            "filter by any column, attribute or weight, and read the minimum, mean and maximum of the applicants "
+            "that pass the filters."
+        ),
+        (
+            _("Search by name, or open Filter by column: the list, its count and its statistics follow."),
+            _("Sort by a column, turn on Shade values, or open an applicant's page."),
+        ),
+        actions=("table_search", "table_filters", "table_shading", "download_csv"),
+        columns=(
+            *(key for key in COLUMNS if key.startswith("applicants.")),
+            *(key for key in COLUMNS if key.startswith("stats.")),
+        ),
         more="results",
     ),
     "run_programs": PageHelp(
         _("The programs of a run"),
-        _("Every program with its attributes, weights, positions, pre-interview results and fill."),
-        (_("Sort by a column, or open a program's page."),),
-        actions=("download_csv",),
-        columns=tuple(key for key in COLUMNS if key.startswith("programs.")),
+        _(
+            "Every program with its attributes, weights, positions, pre-interview results and fill. Search by name, "
+            "filter by any column, attribute or weight, and read the minimum, mean and maximum of the programs that "
+            "pass the filters."
+        ),
+        (
+            _("Search by name, or open Filter by column: the list, its count and its statistics follow."),
+            _("Sort by a column, turn on Shade values, or open a program's page."),
+        ),
+        actions=("table_search", "table_filters", "table_shading", "download_csv"),
+        columns=(
+            *(key for key in COLUMNS if key.startswith("programs.")),
+            *(key for key in COLUMNS if key.startswith("stats.")),
+        ),
         more="results",
     ),
     "run_agent": PageHelp(

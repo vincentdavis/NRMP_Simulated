@@ -1,5 +1,5 @@
 {% extends "nrmps/runs/_layout.html" %}
-{% load list_tags humanize help_tags run_tags %}
+{% load help_tags run_tags %}
 {% block run_actions %}
   <a href="{% run_url 'download' name='applicants.csv' %}" class="btn btn-outline">Download CSV</a>
   {% help_icon "action" "download_csv" %}
@@ -13,61 +13,5 @@
     it.{% endif %} <em>First choice</em> is the program the applicant would rank first before interviews;
     <em>fidelity</em> is the rank correlation between the applicant's true and pre-interview orderings of programs.
   </p>
-  {% include "nrmps/components/page_size.html" %}
-  <div class="table-scroll" tabindex="0" role="region" aria-label="Applicants">
-    <table class="table table-zebra table-sm table-pin-col-2">
-      <thead>
-        <tr>
-          {% sort_th "index" "#" "right" help="applicants.index" %}
-          {% sort_th "name" "Name" help="applicants.name" %}
-          {% sort_th "group" "Group" help="applicants.group" %}
-          {% sort_th "strength" "Strength" "right" help="applicants.strength" %}
-          <th scope="col" class="text-right">Percentile {% help_icon "column" "applicants.percentile" %}</th>
-          {% if has_stages %}
-            {% sort_th "applications" "Applications" "right" help="applicants.applications" %}
-            {% sort_th "interviews" "Interviews" "right" help="applicants.interviews" %}
-            {% sort_th "match" "Matched to" help="applicants.match" %}
-          {% endif %}
-          <th scope="col">Attributes {% help_icon "column" "applicants.attributes" %}</th>
-          <th scope="col">Weights {% help_icon "column" "applicants.weights" %}</th>
-          <th scope="col">First choice {% help_icon "column" "applicants.first_choice" %}</th>
-          {% sort_th "fidelity" "Fidelity" "right" help="applicants.fidelity" %}
-          {% sort_th "popularity" "Ranked first by" "right" help="applicants.popularity" %}
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in rows %}
-          <tr>
-            <td class="text-right tabular-nums">{{ row.number }}</td>
-            <td class="whitespace-nowrap"><a class="link" href="{% run_url 'applicant' index=row.number %}">{{ row.name }}</a></td>
-            <td>{{ row.group }}</td>
-            <td class="text-right tabular-nums">{{ row.strength|floatformat:3 }}</td>
-            <td class="text-right tabular-nums">{{ row.percentile|floatformat:0 }}</td>
-            {% if has_stages %}
-              <td class="text-right tabular-nums">{{ row.applications|intcomma }}</td>
-              <td class="text-right tabular-nums">{{ row.interviews|intcomma }}</td>
-              <td class="whitespace-nowrap">
-                {% if row.match %}
-                  <a class="link" href="{% run_url 'program' index=row.match %}">{{ row.match_name }}</a>
-                  <span class="text-base-content/70">({{ row.match_rank|ordinal }} choice)</span>
-                {% elif row.list_length %}
-                  <span class="text-base-content/70">Unmatched</span>
-                {% else %}
-                  <span class="text-base-content/70">No list</span>
-                {% endif %}
-              </td>
-            {% endif %}
-            <td>{% include "nrmps/components/chips.html" with items=row.attributes places=2 %}</td>
-            <td>{% include "nrmps/components/chips.html" with items=row.weights places=2 %}</td>
-            <td class="whitespace-nowrap"><a class="link" href="{% run_url 'program' index=row.first_choice %}">{{ row.first_choice_name }}</a></td>
-            <td class="text-right tabular-nums">{{ row.fidelity|floatformat:3 }}</td>
-            <td class="text-right tabular-nums">{{ row.popularity|intcomma }}</td>
-          </tr>
-        {% empty %}
-          <tr><td colspan="{% if has_stages %}13{% else %}10{% endif %}" class="text-base-content/70">No applicants on this page.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% include "nrmps/components/pagination.html" with label="Applicant pages" %}
+  {% include "nrmps/runs/_table_tools.html" %}
 {% endblock %}

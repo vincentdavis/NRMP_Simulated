@@ -104,7 +104,21 @@ rate, the mean choice matched and interviews down by applicant group and by stre
 ## Applicants, programs and one agent's page
 
 The lists show every applicant or program with its attributes, weights, pre-interview results and outcome, and sort
-by any column. An applicant's page shows how far each of their applications got, as a network (one point per
+by any column. **Search by name** keeps the rows whose name contains what you type (capitals do not matter), and
+**Filter by column** narrows them further: a range for any number column, attribute or weight (both ends included;
+leave either empty), the values of a column such as the group, the tier or the outcome, or a name that the first
+choice or the match shows. The filters run on every row, not only the page in view; the count above the table says how
+many pass, each filter in force shows as a link that removes it, and the address keeps them, so a filtered list can
+be bookmarked or shared, and Back returns to the previous filters.
+
+**Column statistics** gives the minimum, mean and maximum of each number column, attribute and weight over the rows
+that pass the filters, and how many have each group, tier or outcome: filter to the unmatched applicants, for
+example, and compare their mean strength with everyone's. **Shade values** colours each number by its size within
+its own column, in five steps of one colour from the column's minimum to its maximum among the filtered rows; compare
+shades down a column, not across columns. It is off until you turn it on, and your browser remembers it (it is also
+in the display settings, the moon button).
+
+An applicant's page shows how far each of their applications got, as a network (one point per
 program) and as a funnel like the one on the Applications and interviews tab, then follows them through the stages
 in a table: every program they applied to, the signal they sent, the invitation and its wave, whether they
 interviewed, both sides' views after the interview, where each side put the other on its list, and the match. Its

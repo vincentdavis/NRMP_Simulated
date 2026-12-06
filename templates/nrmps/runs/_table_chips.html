@@ -1,0 +1,19 @@
+{% comment %}The filters in force, each a link that removes it, and what was left out of the query (context: query, active_filters).{% endcomment %}
+{% if query.problems %}
+  <div role="alert" class="alert alert-warning alert-soft text-sm mb-2">
+    <div>
+      <p class="font-semibold">Left out of the filters:</p>
+      <ul class="list-disc ml-5">{% for problem in query.problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+{% endif %}
+{% if active_filters %}
+  <ul class="flex flex-wrap items-center gap-2 mb-3" aria-label="Filters in force">
+    {% for filter in active_filters %}
+      <li>
+        <a class="btn btn-xs btn-outline font-normal normal-case" href="{{ request.path }}{% if filter.query %}?{{ filter.query }}{% endif %}"
+           data-clear-filter="{{ filter.fields }}" aria-label="Remove the filter: {{ filter.label }}">{{ filter.label }} <span aria-hidden="true">✕</span></a>
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}

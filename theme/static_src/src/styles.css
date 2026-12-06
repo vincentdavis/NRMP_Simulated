@@ -194,6 +194,50 @@
   }
 }
 
+/* Value shading of a run's applicants and programs lists (nrmps.tables, plan: result tables). Each shaded cell
+   carries its step on its own column's scale (.shade-1 for the lowest fifth of the column's range over the filtered
+   rows, .shade-5 for the highest); the shading shows only when the reader turns it on (data-table-shading="on" on
+   <html>, kept by static/js/site.js), and the legend with it. One hue, the sequential blue (--viz-seq-3), mixed into
+   the table's surface: from 10% to 58%, light to dark in the light theme and dark to light in the dark theme, the
+   steps evenly spaced in lightness. Every step keeps the cell's text at 7:1 or more in the light theme and 5:1 or more
+   in the dark one (checked with the dataviz validator's contrast()). The number stays in the cell, so the colour only
+   repeats it. */
+.shade-legend {
+  display: none;
+}
+:root[data-table-shading="on"] .shade-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.shade-swatch {
+  display: inline-block;
+  width: 1rem;
+  height: 0.75rem;
+  border: 1px solid var(--color-base-300);
+  border-radius: 2px;
+}
+.shade-swatch.shade-1,
+:root[data-table-shading="on"] .shade-table td.shade-1 {
+  background-color: color-mix(in oklab, var(--viz-seq-3) 10%, var(--table-surface, var(--color-base-100)));
+}
+.shade-swatch.shade-2,
+:root[data-table-shading="on"] .shade-table td.shade-2 {
+  background-color: color-mix(in oklab, var(--viz-seq-3) 22%, var(--table-surface, var(--color-base-100)));
+}
+.shade-swatch.shade-3,
+:root[data-table-shading="on"] .shade-table td.shade-3 {
+  background-color: color-mix(in oklab, var(--viz-seq-3) 34%, var(--table-surface, var(--color-base-100)));
+}
+.shade-swatch.shade-4,
+:root[data-table-shading="on"] .shade-table td.shade-4 {
+  background-color: color-mix(in oklab, var(--viz-seq-3) 46%, var(--table-surface, var(--color-base-100)));
+}
+.shade-swatch.shade-5,
+:root[data-table-shading="on"] .shade-table td.shade-5 {
+  background-color: color-mix(in oklab, var(--viz-seq-3) 58%, var(--table-surface, var(--color-base-100)));
+}
+
 /* The Help panel of a page dims the page behind it. */
 .page-help::backdrop {
   background: rgb(0 0 0 / 0.35);

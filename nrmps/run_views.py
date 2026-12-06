@@ -5,7 +5,7 @@ A run's pages: summary, outcomes and diagnostics, applicants, programs, one agen
 
 import json
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from functools import cached_property
 from typing import Any
@@ -20,13 +20,13 @@ from django.db import transaction
 from django.http import Http404, HttpRequest, HttpResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.cache import patch_vary_headers
 from django.utils.text import slugify
 from django.views.decorators.http import require_GET, require_POST
 from pydantic import ValidationError
 
 from .charts import TAB_CHARTS, agent_funnel, ego_network, run_charts
 from .compare import comparison_charts, key_numbers, pairing, parameter_differences, same_setup
-from .engine.numeric import quantiles
 from .engine.persistence import StageRecord
 from .engine.pipeline import SideResult
 from .engine.validate import COUNT_CHECKS, FLAG_CHECKS
@@ -48,6 +48,20 @@ from .runs import (
     dispatch_run,
     run_wait,
     start_run,
+)
+from .tables import (
+    Table,
+    active_filters,
+    applicant_table,
+    choice_counts,
+    clear_query,
+    column_stats,
+    filter_rows,
+    form_fields,
+    parse_query,
+    program_table,
+    shade_steps,
+    sort_rows,
 )
 from .views import get_owned_simulation
 
@@ -597,36 +611,55 @@ def run_applicants(request, pk: int, number: int):
     return applicants_page(request, RunPages(get_run(request, pk, number)))
 
 
+def _list_page(
+    request: HttpRequest, pages: RunPages, table: Table, tab: str, results: str, row: Callable[[int], dict[str, Any]]
+) -> HttpResponse:
+    """Render a run's applicants or programs list: filtered, searched, sorted and paginated, with its statistics.
+
+    A request from the list's own form or links (HTMX, not a history restore) gets the rows and the parts that
+    change with them; any other request gets the whole page, so the list also works without JavaScript.
+    """
+    state = parse_query(table, request.GET)
+    rows = sort_rows(table, state, filter_rows(table, state))
+    stats = column_stats(table, rows)
+    context = _run_context(
+        pages,
+        tab,
+        table=table,
+        query=state,
+        sort=state.sort,
+        order=state.order,
+        stats=stats,
+        choice_counts=choice_counts(table, rows),
+        active_filters=active_filters(table, state, request.GET),
+        filter_form=form_fields(table, state),
+        clear_query=clear_query(request.GET),
+        has_stages=pages.data.stages is not None,
+        results_template=results,
+        **_paginate(request, rows, pages.page_sizes),
+    )
+    page_rows = np.asarray(context["page_obj"].object_list, dtype=np.int64)
+    context["rows"] = [
+        row(int(index)) | {"shade": shade}
+        for index, shade in zip(page_rows.tolist(), shade_steps(stats, page_rows), strict=True)
+    ]
+    partial = request.headers.get("HX-Request") and not request.headers.get("HX-History-Restore-Request")
+    template = "nrmps/runs/_table_update.html" if partial else f"nrmps/runs/{tab}_list.html"
+    response = render(request, template, context)
+    patch_vary_headers(response, ("HX-Request",))
+    return response
+
+
 def applicants_page(request: HttpRequest, pages: RunPages) -> HttpResponse:
     """Render the applicants of a user's run, or of a saved example."""
     data, results, programs = pages.finished()
     a, p = data.population.applicants, data.population.programs
-    percentile = quantiles(a.strength) * 100
+    table = applicant_table(data, results, programs)
+    percentile = table.number("percentile").values
     totals = data.applicant_totals()
-    keys: dict[str, np.ndarray | list[Any]] = {
-        "index": list(range(a.size)),
-        "name": [a.name(i) for i in range(a.size)],
-        "group": [a.group_names[g] for g in a.group],
-        "strength": a.strength.tolist(),
-        "fidelity": np.nan_to_num(results.fidelity, nan=-2.0).tolist(),
-        "popularity": programs.popularity.tolist(),
-    }
-    if totals is not None:
-        keys["applications"] = totals["applications"].tolist()
-        keys["interviews"] = totals["interviews"].tolist()
-        keys["match"] = np.where(totals["match_rank"] > 0, totals["match_rank"], UNRANKED).tolist()
-    indices, sort, order = _order(request, keys, "index")
-    context = _run_context(
-        pages,
-        "applicants",
-        sort=sort,
-        order=order,
-        has_stages=totals is not None,
-        **_paginate(request, indices, pages.page_sizes),
-    )
-    rows = []
-    for i in context["page_obj"].object_list:
-        row = {
+
+    def row(i: int) -> dict[str, Any]:
+        values = {
             "number": i + 1,
             "name": a.name(i),
             "group": a.group_names[a.group[i]],
@@ -641,7 +674,7 @@ def applicants_page(request: HttpRequest, pages: RunPages) -> HttpResponse:
         }
         if totals is not None:
             matched = int(totals["match"][i])
-            row |= {
+            values |= {
                 "applications": int(totals["applications"][i]),
                 "interviews": int(totals["interviews"][i]),
                 "list_length": int(totals["list_length"][i]),
@@ -649,9 +682,9 @@ def applicants_page(request: HttpRequest, pages: RunPages) -> HttpResponse:
                 "match_name": p.name(matched) if matched >= 0 else "",
                 "match_rank": int(totals["match_rank"][i]),
             }
-        rows.append(row)
-    context["rows"] = rows
-    return render(request, "nrmps/runs/applicants_list.html", context)
+        return values
+
+    return _list_page(request, pages, table, "applicants", "nrmps/runs/_applicants_rows.html", row)
 
 
 @require_GET
@@ -664,33 +697,12 @@ def programs_page(request: HttpRequest, pages: RunPages) -> HttpResponse:
     """Render the programs of a user's run, or of a saved example."""
     data, applicants, results = pages.finished()
     a, p = data.population.applicants, data.population.programs
-    percentile = quantiles(p.quality) * 100
+    table = program_table(data, applicants, results)
+    percentile = table.number("percentile").values
     totals = data.program_totals()
-    keys: dict[str, np.ndarray | list[Any]] = {
-        "index": list(range(p.size)),
-        "name": [p.name(j) for j in range(p.size)],
-        "tier": [p.tier_names[t] for t in p.tier],
-        "quality": p.quality.tolist(),
-        "capacity": p.capacity.tolist(),
-        "fidelity": np.nan_to_num(results.fidelity, nan=-2.0).tolist(),
-        "popularity": applicants.popularity.tolist(),
-    }
-    if totals is not None:
-        keys["applications"] = totals["applications"].tolist()
-        keys["interviews"] = totals["interviews"].tolist()
-        keys["fill"] = (totals["filled"] / np.maximum(p.capacity, 1)).tolist()
-    indices, sort, order = _order(request, keys, "index")
-    context = _run_context(
-        pages,
-        "programs",
-        sort=sort,
-        order=order,
-        has_stages=totals is not None,
-        **_paginate(request, indices, pages.page_sizes),
-    )
-    rows = []
-    for j in context["page_obj"].object_list:
-        row = {
+
+    def row(j: int) -> dict[str, Any]:
+        values = {
             "number": j + 1,
             "name": p.name(j),
             "tier": p.tier_names[p.tier[j]],
@@ -705,15 +717,15 @@ def programs_page(request: HttpRequest, pages: RunPages) -> HttpResponse:
             "popularity": int(applicants.popularity[j]),
         }
         if totals is not None:
-            row |= {
+            values |= {
                 "applications": int(totals["applications"][j]),
                 "interviews": int(totals["interviews"][j]),
                 "list_length": int(totals["list_length"][j]),
                 "filled": int(totals["filled"][j]),
             }
-        rows.append(row)
-    context["rows"] = rows
-    return render(request, "nrmps/runs/programs_list.html", context)
+        return values
+
+    return _list_page(request, pages, table, "programs", "nrmps/runs/_programs_rows.html", row)
 
 
 def _journey(stages: StageRows) -> dict[str, Any]:

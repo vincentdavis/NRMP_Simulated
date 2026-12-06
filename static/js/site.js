@@ -1,6 +1,6 @@
 // Site-wide behaviour: toasts, the confirmation dialog, busy forms (data-busy), HTMX error reporting, sliders, the
-// market counts' ratios, the unsaved-changes guard, selects that submit their form, and the display settings (theme
-// and chart patterns).
+// market counts' ratios, the unsaved-changes guard, selects that submit their form, the live filters of the result
+// lists, and the display settings (theme, chart patterns and table shading).
 // Loaded on every page after htmx. Text is always inserted with textContent, never as HTML. There are no inline
 // event handlers (onchange="..."): the Content Security Policy would block them, so behaviour lives here.
 (function () {
@@ -206,6 +206,81 @@
     if (select && select.form) select.form.submit();
   });
 
+  // --- Live filters (a run's applicants and programs lists) ------------------------------------------------------
+  // A form with data-live-filters (templates/nrmps/runs/_table_tools.html) is an HTMX GET form: its rows update on
+  // "change" (boxes, the rows per page, a field left or Entered) and, while typing, on "filters-typed", sent here a
+  // moment after the last key. Without JavaScript it is a plain GET form.
+  const TYPING_DELAY = 350;
+  let typingTimer = null;
+  document.addEventListener("input", (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !["search", "text", "number"].includes(input.type)) return;
+    const form = input.form;
+    if (!form || !form.hasAttribute("data-live-filters") || !window.htmx) return;
+    window.clearTimeout(typingTimer);
+    typingTimer = window.setTimeout(() => window.htmx.trigger(form, "filters-typed"), TYPING_DELAY);
+  });
+
+  // The address shows only what is set: empty fields and defaults (data-default) stay out of it.
+  document.addEventListener("htmx:configRequest", (event) => {
+    const form = event.detail.elt;
+    const data = event.detail.formData;
+    if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-live-filters") || !data) return;
+    const defaults = {};
+    Array.from(form.elements).forEach((field) => {
+      if (field.name && field.dataset.default !== undefined) defaults[field.name] = field.dataset.default;
+    });
+    new Set(Array.from(data.keys())).forEach((name) => {
+      if (data.getAll(name).every((value) => value === "" || value === defaults[name])) data.delete(name);
+    });
+  });
+
+  // History: a change of the filters is a new entry, so Back returns to the previous filters; typing changes the
+  // entry it started (one entry per search, not one per key), and a request that leaves the address as it is (a
+  // field left after typing) adds none.
+  let typedEntry = null; // the address of the entry the current search was typed into
+  document.addEventListener("htmx:beforeHistoryUpdate", (event) => {
+    const update = event.detail.history;
+    if (!update || !document.getElementById("table-filters")) return;
+    const config = event.detail.requestConfig;
+    const typed = Boolean(config && config.triggeringEvent && config.triggeringEvent.type === "filters-typed");
+    const current = window.location.pathname + window.location.search;
+    if (update.path === current || (typed && typedEntry === current)) update.type = "replace";
+    if (update.path !== current) typedEntry = typed ? update.path : null;
+  });
+  window.addEventListener("popstate", () => {
+    typedEntry = null;
+  });
+
+  // A filter in force (a link that removes it) and "Clear all filters" empty their fields and update the rows; the
+  // links still work without JavaScript.
+  document.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest("a[data-clear-filter], a[data-clear-filters]") : null;
+    const form = document.getElementById("table-filters");
+    if (!link || !form || !window.htmx || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    const names = link.hasAttribute("data-clear-filters") ? null : link.dataset.clearFilter.split(" ");
+    Array.from(form.elements).forEach((field) => {
+      if (!(field instanceof HTMLInputElement) || field.form !== form || field.type === "hidden") return;
+      if (names && !names.includes(field.name)) return;
+      if (field.type === "checkbox") field.checked = false;
+      else field.value = "";
+    });
+    window.clearTimeout(typingTimer);
+    window.htmx.trigger(form, "change");
+    const search = document.getElementById("filter-q");
+    if (search) search.focus();
+  });
+
+  // After a page link, the reader continues in the table: its scrolling region takes the focus.
+  document.addEventListener("htmx:afterSwap", (event) => {
+    const config = event.detail.requestConfig;
+    const element = config ? config.elt : null;
+    if (!(element instanceof Element) || !element.closest("nav")) return;
+    const region = document.querySelector("#table-results .table-scroll");
+    if (region) region.focus({ preventScroll: true });
+  });
+
   // --- List editors (formsets) ---------------------------------------------------------------------------------
   // Alpine component for the parameter tables: "Add row" copies the formset's empty form, numbered with the next
   // index, and raises TOTAL_FORMS; the server validates everything, so this is only a convenience.
@@ -235,7 +310,9 @@
   // The theme: "system" (no data-theme; daisyUI follows the system), "light" or "dark". A saved theme is applied
   // before first paint by a small script in <head>. "Patterns as well as colours" sets data-chart-patterns ("on" or
   // "off"; without a choice, the system's "more contrast" preference decides), which static/js/nrmp-charts.js
-  // follows. Both are kept in localStorage; where storage is unavailable (private mode) they last for the page.
+  // follows. "Shade values" (beside a result list, and in this menu) sets data-table-shading ("on" or "off"; off
+  // without a choice), which styles.css follows; the script in <head> applies it before first paint too. All three
+  // are kept in localStorage; where storage is unavailable (private mode) they last for the page.
   const root = document.documentElement;
 
   function remember(key, value) {
@@ -257,6 +334,8 @@
 
   const savedPatterns = recalled("chart-patterns");
   if (savedPatterns === "on" || savedPatterns === "off") root.dataset.chartPatterns = savedPatterns;
+  const savedShading = recalled("table-shading");
+  if (savedShading === "on" || savedShading === "off") root.dataset.tableShading = savedShading;
 
   function showDisplaySettings() {
     const theme = root.dataset.theme || "system";
@@ -267,6 +346,10 @@
     const patterns = choice === "on" || (choice !== "off" && window.matchMedia("(prefers-contrast: more)").matches);
     document.querySelectorAll("input[data-display-patterns]").forEach((input) => {
       input.checked = patterns;
+    });
+    const shading = root.dataset.tableShading === "on";
+    document.querySelectorAll("input[data-display-shading]").forEach((input) => {
+      input.checked = shading;
     });
   }
   showDisplaySettings();
@@ -281,6 +364,12 @@
     } else if (input.matches("[data-display-patterns]")) {
       root.dataset.chartPatterns = input.checked ? "on" : "off";
       remember("chart-patterns", root.dataset.chartPatterns);
+    } else if (input.matches("[data-display-shading]")) {
+      root.dataset.tableShading = input.checked ? "on" : "off";
+      remember("table-shading", root.dataset.tableShading);
+      showDisplaySettings(); // the switch beside the list and the one in the menu agree
     }
   });
+  // Swapped-in content (a list's rows, a restored list) shows the settings too.
+  document.addEventListener("htmx:afterSettle", showDisplaySettings);
 })();

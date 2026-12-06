@@ -80,14 +80,14 @@ def test_the_examples_have_no_serious_accessibility_violations_in_the_dark_theme
 
 def test_a_visitor_sorts_a_table_and_downloads_the_data(page, live):
     page.goto(f"{live}{SMALL}applicants/")
-    rows = page.locator("table tbody tr")
+    rows = page.locator("#table-results tbody tr")  # not the statistics tables above it
     expect(rows).to_have_count(60)
     assert rows.first.locator("td").nth(1).inner_text() == "Applicant 1"
     page.get_by_role("link", name=re.compile("^Strength")).click()
     page.wait_for_url(re.compile(r"sort=strength"))
     page.get_by_role("link", name=re.compile("^Strength")).click()
     page.wait_for_url(re.compile(r"order=desc"))
-    strengths = [float(text) for text in page.locator("table tbody tr td:nth-child(4)").all_inner_texts()]
+    strengths = [float(text) for text in rows.locator("td:nth-child(4)").all_inner_texts()]
     assert strengths == sorted(strengths, reverse=True)
     assert page.get_by_label("Rows per page").locator("option").all_inner_texts() == ["25", "50", "100"]
     with page.expect_download() as download:

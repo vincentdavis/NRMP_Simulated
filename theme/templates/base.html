@@ -28,8 +28,8 @@
     {% if BING_SITE_VERIFICATION %}<meta name="msvalidate.01" content="{{ BING_SITE_VERIFICATION }}">{% endif %}
     <link rel="icon" type="image/png" sizes="96x96" href="{% static 'img/icon-96.png' %}">
     <link rel="apple-touch-icon" href="{% static 'img/icon-180.png' %}">
-    {# Apply a saved light/dark choice before first paint; without one, daisyUI follows the system setting. #}
-    <script nonce="{{ csp_nonce }}">try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+    {# Apply a saved light/dark choice (without one, daisyUI follows the system setting) and table shading before first paint. #}
+    <script nonce="{{ csp_nonce }}">try { const d = document.documentElement.dataset, t = localStorage.getItem("theme"), s = localStorage.getItem("table-shading"); if (t) d.theme = t; if (s) d.tableShading = s; } catch (e) {}</script>
     {% tailwind_css %}
     {% block extra_head %}{% endblock %}
 </head>
@@ -97,6 +97,10 @@
                         <fieldset class="fieldset">
                             <legend class="fieldset-legend">Charts</legend>
                             <label class="flex items-center gap-2 cursor-pointer" for="display-patterns"><input type="checkbox" id="display-patterns" class="checkbox checkbox-sm" data-display-patterns> Patterns as well as colours</label>
+                        </fieldset>
+                        <fieldset class="fieldset">
+                            <legend class="fieldset-legend">Result tables</legend>
+                            <label class="flex items-center gap-2 cursor-pointer" for="display-shading"><input type="checkbox" id="display-shading" class="checkbox checkbox-sm" data-display-shading> Shade values by size</label>
                         </fieldset>
                     </div>
                 </div>

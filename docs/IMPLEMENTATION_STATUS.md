@@ -538,6 +538,43 @@ which preset its parameters were based on and what was changed (the saved exampl
 have no record; when their parameters equal a built-in preset (the seed aside) they are shown as that preset. The
 comparison page's list of differing parameters now comes from the same function (`origins.param_differences`).
 
+**2026-12-06: the applicants and programs lists can be searched, filtered, summarised and shaded.** The two lists
+showed a page of rows with a sort and nothing else. They now have (`nrmps/tables.py`, the templates
+`runs/_table_*.html` and `runs/_applicants_rows.html` / `_programs_rows.html`):
+
+- *Search by name*: case-insensitive, a part of the name is enough.
+- *Filter by column* (folded in a `details` box, open when a column filter is in force, so a phone shows one line):
+  a from–to range for every number column, attribute and weight (either end may stay empty; the placeholders show
+  the column's smallest and largest value); choices for the group or tier, the outcome (matched, unmatched, no
+  list) and whether a program filled; "name contains" for the first choice and the program matched to. Rows must
+  pass every filter. Each filter in force is a chip that removes it; a value that cannot be read is named in a
+  warning and left out rather than failing the page. A badge on the box counts the column filters.
+- *Column statistics*: min, mean and max of every number column, attribute and weight, and the count of each choice,
+  over the rows that pass the filters (every page, not only the one shown), with the mean of all rows beside it while
+  a filter is in force. The page says "n of N applicants match the filters" (a live region).
+- *Shade values*: a switch (also in the Display settings menu, remembered per browser like the theme) shades each
+  number cell in five steps of one hue (`--viz-seq-3` mixed into the table's background: 10 to 58%), scaled from the
+  column's smallest to its largest value over the filtered rows; a legend shows the steps. Each column has its own
+  scale, the numbers stay in the cells (colour is never the only carrier), the steps keep a text contrast of at
+  least 7:1 in light and 5:1 in dark. Off by default: with a dozen columns on a dozen scales, colour on every cell
+  competes with the numbers and invites comparisons across columns that mean nothing; one click turns it on, and it
+  stays on. Ranks and counts that are not "more is more" (choice matched, positions filled) are not shaded.
+
+The filters, the search, the sort and the page size are a plain GET form, so the state is in the address (shareable;
+empty and default fields are left out) and everything works without JavaScript. With it, HTMX fetches the rows as
+you type (debounced) or choose, swaps the count, chips and statistics out of band so the form keeps its focus, and
+pushes one history entry per change (typing replaces the entry instead of adding one per letter); sort headers and
+page links fetch only the rows. Back re-renders the whole block from the server (`hx-history="false"`), so the form
+always matches the rows. The work is numpy over the run's arrays (`RunData`, whose totals are now computed once per
+request): with 60,000 applicants (production settings, median of 7) the page takes 87 ms, a search with a range and
+a group 91 ms, 500 rows sorted by name 155 ms, and the worst case found (a one-letter search, 500 rows) 206 ms. The
+saved examples get all of it, read-only, without the database (a test asserts no query), with their 100-row limit
+and `noindex`. Every control and the statistics columns have help entries, and the guide's results page describes
+them. Tests: `nrmps/tests/test_tables.py` (parsing and bad input, ranges with missing values, choices, search, sort
+ties, statistics against numpy with hypothesis, shading, chips, the HTMX response, the examples) and the browser
+tests in `nrmps/tests/e2e/test_tables.py` (typing, filters, Back and Forward, sorting and paging without a reload,
+the switch remembered, a phone screen, axe in light and dark with shading on, a visitor on an example).
+
 **Worth a decision:** the NRMP-like market is the simulator's default, not a calibration: its match rate is 92.2%
 of applicants with a rank order list. If the public example should resemble the published figures of the Main
 Residency Match, a calibrated preset would come first (it was discussed and is not started).

@@ -1,0 +1,1 @@
+{% load humanize %}{% if query.active %}{{ page_obj.paginator.count|intcomma }} of {{ table.size|intcomma }} {{ table.noun }} match{% if page_obj.paginator.count == 1 %}es{% endif %} the filters{% else %}All {{ table.size|intcomma }} {{ table.noun }}{% endif %}
