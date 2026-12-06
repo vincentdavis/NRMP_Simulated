@@ -1,0 +1,6 @@
+<li>
+  <a class="link link-hover" href="#{{ change.anchor }}">{{ change.title }}</a>
+  <span class="text-base-content/70">({{ change.section }})</span>:
+  <span class="tabular-nums">{{ change.a }} → {{ change.b }}</span>
+  {% if change.unsaved %}<span class="badge badge-xs badge-warning">not saved</span>{% endif %}
+</li>

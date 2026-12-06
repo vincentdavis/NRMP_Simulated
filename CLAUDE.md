@@ -100,7 +100,8 @@ model 2.1 (`docs/model_spec.md`). The interface says "applicant" and "program".
 
 - **Simulation**: owned by a `User`; `params` holds the draft parameters (JSON of `nrmps.params.SimulationParams`,
   schema v2; `load_params` upgrades older versions; `get_params()` validates). `Simulation.objects.owned_by(user)` for
-  access, `.with_run_summary()` for lists; `lock()` takes a row lock inside `transaction.atomic()`.
+  access, `.with_run_summary()` for lists; `lock()` takes a row lock inside `transaction.atomic()`. `origin` records
+  the preset or parameter file the parameters came from (`nrmps.origins`; runs keep a copy); it is not a parameter.
 - **PopulationUpload**: an uploaded CSV for one side (applicants or programs), parsed and stored as npz; runs use it
   instead of generating that side.
 - **SimulationRun**: one execution. Frozen parameters with the seed used, the parameter hash, version stamps (model,
@@ -127,6 +128,8 @@ nrmps/
 ├── params.py             # SimulationParams: typed, versioned parameter schema (pydantic), the source of truth
 ├── params_forms.py       # Django forms and formsets generated from the schema (the parameter editor, sliders)
 ├── presets.py            # named parameter presets (changes from the defaults)
+├── origins.py            # where the parameters came from (preset or file) and what changed since; the parameters
+│                         #   that differ between two sets (the comparison page uses it too)
 ├── previews.py           # the live "Resulting Market" panel beside the parameter form
 ├── engine/               # model 2.1, pure numpy, no Django: rng (streams, Philox), population, utility, rank,
 │                         #   metrics, applications, signals, invitations, interviews, rol, match (deferred

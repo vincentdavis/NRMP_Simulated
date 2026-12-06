@@ -1,0 +1,4 @@
+{% comment %}
+  Where parameters came from, in one line (nrmps.origins.OriginStatus): "Preset: NRMP-like market, 3 changes".
+  Context: origin (not None).
+{% endcomment %}{% if origin.is_preset %}Preset{% else %}File{% endif %}: {{ origin.title }}, {% if origin.changes %}{{ origin.changes|length }} change{{ origin.changes|length|pluralize }}{% else %}unchanged{% endif %}

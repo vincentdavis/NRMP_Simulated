@@ -166,6 +166,7 @@ def start_run(simulation: Simulation, user: Any = None, *, notify: bool = False)
                 params_hash=params.params_hash(),
                 seed=seed,
                 seed_was_drawn=False,
+                origin=simulation.origin or {},
                 population_source=labels,
                 population_digest=population_digest(population),
                 fingerprints=prints,

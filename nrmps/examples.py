@@ -35,8 +35,9 @@ from .engine.persistence import (
 from .engine.pipeline import run_pipeline
 from .engine.population import generate_population
 from .models import RunArtifact, Simulation, SimulationRun, Stage, StageRun
+from .origins import PRESET, origin_record
 from .params import load_params
-from .presets import preset_params
+from .presets import PRESETS, preset_params
 from .runs import RunData, fingerprints
 from .versions import stamps
 
@@ -286,6 +287,7 @@ def saved_run(slug: str) -> SavedRun:
         finished_at=saved_at,
         duration_ms=record["duration_ms"],
         params=params,
+        origin=origin_record(PRESET, PRESETS[example.preset].title, preset_params(example.preset), example.preset),
         params_hash=record["params_hash"],
         seed=record["seed"],
         population_source=dict(GENERATED),

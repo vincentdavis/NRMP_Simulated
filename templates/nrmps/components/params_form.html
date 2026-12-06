@@ -10,6 +10,14 @@
       The <a class="link" href="{% help_url "parameters" %}">parameter reference</a> explains every parameter and the
       model behind them. The panel beside the form shows what the parameters give as you edit them.
     </p>
+    {% include "nrmps/partials/_params_origin.html" %}
+    {% if origin.resettable %}
+      <form id="reset-origin" method="post" class="hidden"
+            data-confirm="Undo every change since the {% if origin.is_preset %}preset{% else %}file{% endif %} “{{ origin.title }}”? The seed is kept; changes that are not saved are lost.">
+        {% csrf_token %}
+        <input type="hidden" name="form_id" value="reset_origin">
+      </form>
+    {% endif %}
     <details class="collapse collapse-arrow bg-base-200">
       <summary class="collapse-title font-medium">Presets and parameter files</summary>
       <div class="collapse-content space-y-4">
@@ -21,11 +29,11 @@
             <legend class="fieldset-legend"><label for="preset-choice">Start again from a preset</label></legend>
             <select id="preset-choice" name="preset" class="select select-sm w-72 max-w-full">
               <optgroup label="Built in">
-                {% for option in builtin_presets %}<option value="{{ option.key }}">{{ option.title }}</option>{% endfor %}
+                {% for option in builtin_presets %}<option value="{{ option.key }}"{% if option.key == origin.key %} selected{% endif %}>{{ option.title }}</option>{% endfor %}
               </optgroup>
               {% if own_presets %}
                 <optgroup label="Yours">
-                  {% for option in own_presets %}<option value="{{ option.key }}">{{ option.title }}</option>{% endfor %}
+                  {% for option in own_presets %}<option value="{{ option.key }}"{% if option.key == origin.key %} selected{% endif %}>{{ option.title }}</option>{% endfor %}
                 </optgroup>
               {% endif %}
             </select>
@@ -37,7 +45,7 @@
           {% csrf_token %}
           <input type="hidden" name="form_id" value="save_preset">
           <fieldset class="fieldset">
-            <legend class="fieldset-legend"><label for="preset-name">Save the saved parameters as a preset</label></legend>
+            <legend class="fieldset-legend"><label for="preset-name">Save these parameters as a preset</label></legend>
             <input id="preset-name" name="name" maxlength="100" required class="input input-sm w-56" placeholder="Name">
           </fieldset>
           <fieldset class="fieldset">
