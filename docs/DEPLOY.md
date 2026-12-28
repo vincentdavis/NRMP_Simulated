@@ -11,20 +11,72 @@ the `Dockerfile` in this repository. Environment variables are listed in [`.env.
 
 | Service | Source | Config | Start command |
 |---|---|---|---|
-| **web** | this repo (Dockerfile) | `railway.json` | `entrypoint.sh`: gunicorn |
-| **worker** (optional) | this repo (Dockerfile) | `railway.worker.json` | `manage.py nrmp_worker` |
-| **cleanup** (cron) | this repo (Dockerfile) | `railway.cron.json` | `manage.py nrmp_cleanup`, daily at 03:17 UTC |
+| **web** (`NRMP_Simulated`) | this repo (Dockerfile) | `.railway/railway.ts` | `entrypoint.sh`: gunicorn |
+| **worker** (optional, not created) | this repo (Dockerfile) | below | `manage.py nrmp_worker` |
+| **cleanup** (cron, not created) | this repo (Dockerfile) | below | `manage.py nrmp_cleanup`, daily at 03:17 UTC |
 | **Postgres** | Railway PostgreSQL | – | – |
 
-`railway.json` (Railway reads it from the repository root) sets:
+The configuration sets:
 - the **pre-deploy command** `python manage.py migrate --noinput`. It runs once per deploy, in the new image, before
   the new version receives traffic, so replicas never race to migrate;
 - the **health check** `GET /healthz`, which returns 200 only when the database answers. If a new deployment never
   becomes healthy, Railway keeps the previous one running;
 - restart on failure (up to 5 times).
 
-The worker and cron services use the same image; in each service's settings, point **Config-as-code** at its file.
-Give them the same variables as the web service (at least `SECRET_KEY`, `DATABASE_URL` and `TASK_BACKEND`).
+## Railway configuration
+
+[`.railway/railway.ts`](../.railway/railway.ts) describes the web service
+([Infrastructure as Code](https://docs.railway.com/infrastructure-as-code)). Railway does not read it during a deploy:
+it changes the service only when someone applies it. The Railway project also holds services of other repositories, so
+the file has a name of its own (`partial`) and can only change or delete what it declares. It leaves all variables
+alone; set those on Railway.
+
+Once per computer, install Railway's package and link this directory (project **Odds and Ends**, environment
+**production**, service **NRMP_Simulated**):
+
+```bash
+npm ci --prefix .railway --ignore-scripts
+railway link
+```
+
+After a change of the file, look at the plan (it only reads), then apply it:
+
+```bash
+railway config plan --verbose
+railway config apply
+```
+
+**Moving from `railway.json`: not finished.** Railway stops reading `railway.json` on
+[2027-01-01](https://docs.railway.com/config-as-code) (its command-line tool says 2026-12-01, but the deploy of
+2026-12-27 still used the file). The service itself has none of these settings yet, so from that day a deploy would
+run **no migrations** and no health check. Steps, in this order:
+
+1. `railway config plan --verbose` must show **0 to add, 2 to change, 0 to destroy**: the builder (`DOCKERFILE`), the
+   health check and its timeout, the pre-deploy command and the restart limit. Anything else: stop and find out why.
+2. `railway config apply`. The settings are then on the service. Expect Railway to deploy the current version again.
+3. Only then delete `railway.json`; a deploy without it before step 2 would skip the migrations.
+4. After the next deploy, check in its details that the pre-deploy command ran, and remove this section.
+
+**Adding the worker or the clean-up service.** Both use the same image. Add them to `.railway/railway.ts` and to
+`resources`, plan and apply:
+
+```ts
+const worker = service("worker", {
+  source: github("vincentdavis/NRMP_Simulated", { branch: "production" }),
+  build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
+  start: "python manage.py nrmp_worker --no-reload",
+  deploy: { restartPolicyType: "ALWAYS" },
+});
+const cleanup = service("cleanup", {
+  source: github("vincentdavis/NRMP_Simulated", { branch: "production" }),
+  build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
+  start: "python manage.py nrmp_cleanup",
+  deploy: { cronSchedule: "17 3 * * *", restartPolicyType: "NEVER" },
+});
+```
+
+Then give them the same variables as the web service on Railway (at least `SECRET_KEY`, `DATABASE_URL` and
+`TASK_BACKEND`) and deploy them again: without variables their first deploy fails.
 
 ## The image
 
@@ -177,7 +229,7 @@ pairs). No worker is needed. Production sets `NRMP_MAX_PAIRS=10000000` with `GUN
 2026-12-06): a run of 10 million pairs took 3.4 s and about 200 MB locally, and it holds one web worker while it runs.
 
 **Runs in a worker.** To take larger runs off the web process:
-1. create the **worker** service from this repository with the config file `railway.worker.json`;
+1. add the **worker** service ("Railway configuration" above);
 2. set `TASK_BACKEND=database` on **both** the web and the worker service, and optionally
    `NRMP_MAX_PAIRS_WORKER` (default 10,000,000; about 3.5 s and 100–250 MB per run at that size);
 3. redeploy both. Runs are then queued in the database (django-tasks-db); the page shows their progress and offers
@@ -190,7 +242,7 @@ run's page says how many runs are ahead of it and warns its owner when no worker
 the worker stops during the run, or when the run has been queued for longer than `NRMP_QUEUE_WARNING_SECONDS`
 (default 60).
 
-**Clean-up.** The **cleanup** cron service (`railway.cron.json`) runs `manage.py nrmp_cleanup` daily: it marks
+**Clean-up.** The **cleanup** cron service ("Railway configuration" above) runs `manage.py nrmp_cleanup` daily: it marks
 interrupted runs as failed, keeps the newest `NRMP_RUNS_KEPT` (50) runs per simulation, and deletes old rate-limit
 counters, worker heartbeats and task records. Run it by hand the same way.
 

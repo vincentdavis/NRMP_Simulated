@@ -193,6 +193,7 @@ static/js/nrmp-charts.js  # the chart registry: draws [data-chart] elements (ECh
                           #   json_script payloads when they come into view; chart tokens, tip(), format.*
 static/vendor/            # htmx, Alpine.js, ECharts, sigma.js and graphology by version (`npm run vendor`)
 docs/                     # review, plan, status, deployment, model spec
+.railway/railway.ts       # the Railway service (docs/DEPLOY.md): only `railway config apply` changes it, never a deploy
 ```
 
 ### Technology Stack

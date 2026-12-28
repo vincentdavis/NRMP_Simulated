@@ -24,4 +24,5 @@ theme/static/css/dist/
 theme/static_src/node_modules/
 
 # Not needed at runtime
+.railway/
 docs/

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Start the web server. On Railway, migrations run once per deploy as the pre-deploy command (railway.json);
+# Start the web server. On Railway, migrations run once per deploy as the pre-deploy command (docs/DEPLOY.md);
 # set MIGRATE_ON_START=1 to run them here instead (docker-compose does).
 
 # Exit immediately if a command exits with a non-zero status.

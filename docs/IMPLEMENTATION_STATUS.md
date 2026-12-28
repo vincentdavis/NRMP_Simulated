@@ -637,6 +637,19 @@ Residency Match, a calibrated preset would come first (it was discussed and is n
 - *The back button.* A confirmed form asks again, and unsaved changes are guarded again, on a page restored from the
   browser's cache.
 
+### 2026-12-27: Railway configuration prepared for the end of `railway.json`
+
+Railway stops reading `railway.json` on 2027-01-01. `.railway/railway.ts` (Infrastructure as Code, TypeScript, with
+its package pinned in `.railway/package.json`) now describes the web service with the same settings. It has a partial
+name of its own, because the Railway project also holds services of other repositories, and it leaves variables alone.
+A read-only plan against production shows 0 to add, 2 to change, 0 to destroy: exactly the settings of `railway.json`,
+which the service itself does not have yet. `railway.worker.json` and `railway.cron.json` are gone: no service used
+them, and new services cannot; DEPLOY.md has their definitions for `railway.ts` (planned, not created).
+
+**Owner:** apply the plan before 2027-01-01, then delete `railway.json` (DEPLOY.md, "Railway configuration"). Until
+then `railway.json` stays: it is what runs the migrations. Production has no clean-up service, so `nrmp_cleanup` runs
+only by hand.
+
 ## Phases 6–8
 
 Not started.
