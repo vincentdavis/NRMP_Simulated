@@ -1,6 +1,7 @@
 """The applicants and programs lists in a browser: search, filters, Back, statistics, shading, phone width and dark."""
 
 import re
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
@@ -153,3 +154,19 @@ def test_a_visitor_filters_an_examples_list(page, live):
     assert page.locator("#page_size option").all_inner_texts() == ["25", "50", "100"]
     assert page.locator("form[method=post]").count() == 0
     assert page.evaluate("window.notReloaded") is True
+
+
+def test_the_download_follows_the_filters(logged_in_page, live, finished_run):
+    page = logged_in_page
+    page.goto(f"{live}/simulations/{finished_run.simulation_id}/runs/1/applicants/")
+    expect(page.get_by_role("link", name="Download all 60 rows (CSV)")).to_be_visible()
+    page.get_by_role("searchbox", name="Search applicants by name").fill("applicant 1")
+    link = page.get_by_role("link", name="Download these 11 rows (CSV)")
+    expect(link).to_be_visible()
+    with page.expect_download() as download:
+        link.click()
+    assert download.value.suggested_filename.endswith("-run-1-applicants_table.csv")
+    lines = Path(download.value.path()).read_text().splitlines()
+    assert lines[0].startswith("number,name,group,outcome,")
+    assert len(lines) == 12
+    assert all("Applicant 1" in line for line in lines[1:])

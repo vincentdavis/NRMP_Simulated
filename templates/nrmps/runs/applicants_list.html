@@ -13,7 +13,7 @@
     it.{% endif %} <em>First choice</em> is the program the applicant would rank first before interviews;
     <em>fidelity</em> is the rank correlation between the applicant's true and pre-interview orderings of programs.
   </p>
-  {% if outcomes %}{% for choice in table.choices %}{% if choice.key == "group" %}
+  {% if outcomes %}{% for choice in filter_form.choices %}{% if choice.column.key == "group" %}
     <p class="text-sm mb-4">
       Choose groups under <em>Filter by column</em> to list their applicants, or
       <a class="link" href="{% run_url 'groups' %}">compare the applicant groups</a> stage by stage.

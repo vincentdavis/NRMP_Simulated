@@ -177,6 +177,15 @@ ACTIONS: dict[str, HelpEntry] = {
         ),
         "results#applicants-programs-and-one-agents-page",
     ),
+    "table_download": HelpEntry(
+        _("Download these rows"),
+        _(
+            "Downloads the rows that pass the filters, every page, in the list's order, as CSV with the list's "
+            "columns. Without filters it is the whole list. The population download at the top of the page is "
+            "another file: every row in the upload format."
+        ),
+        "csv#a-runs-downloads",
+    ),
     "compare_rerun": HelpEntry(
         _("Run B again with A's seed"),
         _(
@@ -571,7 +580,7 @@ PAGES: dict[str, PageHelp] = {
             _("Search by name, or open Filter by column: the list, its count and its statistics follow."),
             _("Sort by a column, turn on Shade values, or open an applicant's page."),
         ),
-        actions=("table_search", "table_filters", "table_shading", "download_csv"),
+        actions=("table_search", "table_filters", "table_download", "table_shading", "download_csv"),
         columns=(
             *(key for key in COLUMNS if key.startswith("applicants.")),
             *(key for key in COLUMNS if key.startswith("stats.")),
@@ -589,7 +598,7 @@ PAGES: dict[str, PageHelp] = {
             _("Search by name, or open Filter by column: the list, its count and its statistics follow."),
             _("Sort by a column, turn on Shade values, or open a program's page."),
         ),
-        actions=("table_search", "table_filters", "table_shading", "download_csv"),
+        actions=("table_search", "table_filters", "table_download", "table_shading", "download_csv"),
         columns=(
             *(key for key in COLUMNS if key.startswith("programs.")),
             *(key for key in COLUMNS if key.startswith("stats.")),

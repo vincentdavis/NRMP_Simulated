@@ -103,7 +103,11 @@
   </form>
 
   <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-2">
-    <p id="table-count" class="text-sm font-medium" aria-live="polite">{% include "nrmps/runs/_table_count.html" %}</p>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <p id="table-count" class="text-sm font-medium" aria-live="polite">{% include "nrmps/runs/_table_count.html" %}</p>
+      <span id="table-download" class="text-sm">{% include "nrmps/runs/_table_download.html" %}</span>
+      {% help_icon "action" "table_download" %}
+    </div>
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
       <label class="label text-sm text-base-content cursor-pointer" for="table-shading">
         <input type="checkbox" id="table-shading" class="toggle toggle-sm toggle-primary" role="switch" data-display-shading>

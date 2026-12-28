@@ -1,5 +1,6 @@
 """The applicants and programs lists: filters, name search, sorting, statistics and shading (nrmps.tables)."""
 
+import csv
 import re
 
 import numpy as np
@@ -17,6 +18,8 @@ from nrmps.tables import (
     applicant_table,
     clear_query,
     column_stats,
+    csv_lines,
+    download_query,
     filter_rows,
     parse_query,
     program_table,
@@ -280,6 +283,85 @@ def test_another_users_run_stays_hidden(client, other_user, finished_run):
     assert client.get(_url(finished_run), {"q": "a"}, **HTMX).status_code == 404
 
 
+# --- Downloading the filtered rows ------------------------------------------------------------------------------------
+
+
+def _csv(lines) -> list[list[str]]:
+    return list(csv.reader("".join(lines).splitlines()))
+
+
+def _download(run, name: str) -> str:
+    return reverse("nrmps:run_download", kwargs={"pk": run.simulation_id, "number": run.number, "name": name})
+
+
+def test_the_csv_has_the_rows_that_pass_in_the_lists_order(applicants, data):
+    state = parse_query(applicants, QueryDict("strength_min=-0.5&outcome=matched&outcome=unmatched&sort=strength"))
+    rows = sort_rows(applicants, state, filter_rows(applicants, state))
+    table = _csv(csv_lines(applicants, rows))
+    a = data.population.applicants
+    header = table[0]
+    assert header[:6] == ["number", "name", "group", "outcome", "first_choice", "matched_to"]
+    assert header[6:8] == ["strength", "percentile"]
+    assert [f"attr_{key}" for key in a.keys] == [h for h in header if h.startswith("attr_")]
+    assert [f"weight_{key}" for key in a.weight_keys] == [h for h in header if h.startswith("weight_")]
+    body = [dict(zip(header, line, strict=True)) for line in table[1:]]
+    assert [int(line["number"]) - 1 for line in body] == rows.tolist()
+    strengths = [float(line["strength"]) for line in body]
+    assert strengths == sorted(strengths)
+    assert strengths == a.strength[rows].tolist()  # exactly, not rounded
+    totals = data.applicant_totals()
+    for line, i in zip(body, rows.tolist(), strict=True):
+        assert line["name"] == a.name(i)
+        assert line["group"] == a.group_names[a.group[i]]
+        assert line["interviews"] == str(int(totals["interviews"][i]))
+        matched = totals["match"][i] >= 0
+        assert line["outcome"] == ("matched" if matched else "unmatched")
+        assert line["match_rank"] == (str(int(totals["match_rank"][i])) if matched else "")
+        assert line["matched_to"] == (data.population.programs.name(int(totals["match"][i])) if matched else "")
+
+
+def test_the_download_takes_the_lists_query_without_its_page(auth_client, finished_run, data):
+    query = {"q": "Applicant 1", "sort": "name", "order": "desc", "page": "2", "page_size": "25"}
+    body = auth_client.get(_url(finished_run), query).content.decode()
+    link = re.search(r'<a class="link" href="([^"]+)">Download these (\d+) rows \(CSV\)</a>', body)
+    assert link is not None
+    href = link.group(1).replace("&amp;", "&")
+    assert href == f"{_download(finished_run, 'applicants_table.csv')}?q=Applicant+1&sort=name&order=desc"
+    assert download_query(QueryDict("page=3&page_size=25")) == ""
+    response = auth_client.get(href)
+    assert response["Content-Type"] == "text/csv; charset=utf-8"
+    assert response["Content-Disposition"].endswith('-run-1-applicants_table.csv"')
+    lines = _csv(chunk.decode() for chunk in response.streaming_content)
+    names = [line[1] for line in lines[1:]]
+    assert len(names) == int(link.group(2))  # every page, not only the one shown
+    assert all("applicant 1" in name.lower() for name in names)
+    assert names == sorted(names, reverse=True)
+    # The partial answer to a filter brings the link up to date.
+    partial = auth_client.get(_url(finished_run), {"q": "Applicant 2"}, **HTMX).content.decode()
+    assert '<span id="table-download" hx-swap-oob="innerHTML">' in partial
+    assert "applicants_table.csv?q=Applicant+2" in partial
+
+
+def test_a_column_with_one_value_is_in_the_csv_but_not_a_filter(auth_client, finished_run, programs):
+    assert [choice.key for choice in programs.choices] == ["tier", "fill_status"]
+    body = auth_client.get(_url(finished_run, "programs")).content.decode()
+    assert 'name="tier"' not in body  # every program is in the one tier: nothing to choose
+    assert "Download all 8 rows (CSV)" in body
+    response = auth_client.get(_download(finished_run, "programs_table.csv"), {"tier": "all", "fill_status": "full"})
+    lines = _csv(chunk.decode() for chunk in response.streaming_content)
+    header = lines[0]
+    assert header[:5] == ["number", "name", "tier", "fill_status", "first_choice"]
+    assert {line[2] for line in lines[1:]} == {"all"}
+    assert {line[3] for line in lines[1:]} == {"full"}
+    assert "fill" in header
+
+
+def test_a_list_without_rows_offers_no_download(auth_client, finished_run):
+    body = auth_client.get(_url(finished_run), {"q": "nobody at all"}).content.decode()
+    assert "table_csv" not in body
+    assert "_table.csv" not in body
+
+
 # --- The saved examples ----------------------------------------------------------------------------------------------
 
 
@@ -304,6 +386,19 @@ def test_an_examples_lists_filter_without_the_database_and_stay_light(client, dj
     assert 'method="post"' not in body
     assert "match the filters" in body
     assert "/simulations/" not in body
+
+
+def test_a_visitor_downloads_an_examples_filtered_list(client):
+    url = reverse("nrmps:example_download", kwargs={"slug": EXAMPLE, "name": "programs_table.csv"})
+    response = client.get(url, {"percentile_min": "90", "sort": "quality", "order": "desc"})
+    assert response.status_code == 200
+    assert response["X-Robots-Tag"] == "noindex"
+    lines = _csv(chunk.decode() for chunk in response.streaming_content)
+    qualities = [float(line[lines[0].index("quality")]) for line in lines[1:]]
+    assert qualities == sorted(qualities, reverse=True)
+    assert all(float(line[lines[0].index("percentile")]) >= 90 for line in lines[1:])
+    body = client.get(_example("programs"), {"percentile_min": "90"}).content.decode()
+    assert f'href="/examples/{EXAMPLE}/download/programs_table.csv?percentile_min=90"' in body
 
 
 def test_an_examples_search_finds_what_its_list_shows(client):

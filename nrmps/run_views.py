@@ -59,6 +59,8 @@ from .tables import (
     choice_counts,
     clear_query,
     column_stats,
+    csv_lines,
+    download_query,
     filter_rows,
     form_fields,
     parse_query,
@@ -671,6 +673,8 @@ def _list_page(
         active_filters=active_filters(table, state, request.GET),
         filter_form=form_fields(table, state),
         clear_query=clear_query(request.GET),
+        download_name=f"{tab}_table.csv",
+        download_query=download_query(request.GET),
         has_stages=pages.data.stages is not None,
         results_template=results,
         **_paginate(request, rows, pages.page_sizes),
@@ -933,9 +937,16 @@ STAGE_DOWNLOADS = {
 }
 
 
+# Downloads of the applicants and programs lists with the columns they show (filtered and sorted like the list).
+LIST_DOWNLOADS: dict[str, Callable[[RunData, SideResult, SideResult], Table]] = {
+    "applicants_table.csv": applicant_table,
+    "programs_table.csv": program_table,
+}
+
+
 @require_GET
 def run_download(request, pk: int, number: int, name: str):
-    """Download a run's applicants or programs (the upload format), results, pairs, metrics or parameters."""
+    """Download a run's population (the upload format), a list as filtered, results, pairs, metrics or parameters."""
     return download(request, RunPages(get_run(request, pk, number)), name)
 
 
@@ -961,9 +972,13 @@ def download(request: HttpRequest, pages: RunPages, name: str) -> HttpResponse |
             "metrics": run.metrics,
         }
         return _attachment(HttpResponse(_json_bytes(record), content_type="application/json"), f"{prefix}-metrics.json")
-    data, _applicants, _programs = pages.finished()
+    data, applicants, programs = pages.finished()
     lines: Iterator[str]
-    if name == "applicants.csv":
+    if name in LIST_DOWNLOADS:  # a list as shown: its filters and sort from the query, every page
+        table = LIST_DOWNLOADS[name](data, applicants, programs)
+        state = parse_query(table, request.GET)
+        lines = csv_lines(table, sort_rows(table, state, filter_rows(table, state)))
+    elif name == "applicants.csv":
         lines = population_csv_lines(data.population.applicants)
     elif name == "programs.csv":
         lines = population_csv_lines(data.population.programs)
