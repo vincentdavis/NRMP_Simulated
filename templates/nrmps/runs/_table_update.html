@@ -1,0 +1,6 @@
+{% comment %}The answer to the list's own form and links (HTMX): the rows, and the parts that change with them, swapped in out of band (_table_tools.html).{% endcomment %}
+{% include results_template %}
+<span id="filter-count" hx-swap-oob="innerHTML">{% include "nrmps/runs/_table_filter_count.html" %}</span>
+<p id="table-count" hx-swap-oob="innerHTML">{% include "nrmps/runs/_table_count.html" %}</p>
+<div id="table-chips" hx-swap-oob="innerHTML">{% include "nrmps/runs/_table_chips.html" %}</div>
+<div id="table-stats" hx-swap-oob="innerHTML">{% include "nrmps/runs/_table_stats.html" %}</div>

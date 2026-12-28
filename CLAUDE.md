@@ -100,7 +100,8 @@ model 2.1 (`docs/model_spec.md`). The interface says "applicant" and "program".
 
 - **Simulation**: owned by a `User`; `params` holds the draft parameters (JSON of `nrmps.params.SimulationParams`,
   schema v2; `load_params` upgrades older versions; `get_params()` validates). `Simulation.objects.owned_by(user)` for
-  access, `.with_run_summary()` for lists; `lock()` takes a row lock inside `transaction.atomic()`.
+  access, `.with_run_summary()` for lists; `lock()` takes a row lock inside `transaction.atomic()`. `origin` records
+  the preset or parameter file the parameters came from (`nrmps.origins`; runs keep a copy); it is not a parameter.
 - **PopulationUpload**: an uploaded CSV for one side (applicants or programs), parsed and stored as npz; runs use it
   instead of generating that side.
 - **SimulationRun**: one execution. Frozen parameters with the seed used, the parameter hash, version stamps (model,
@@ -126,8 +127,10 @@ nrmps/
 ├── models.py             # domain models (above)
 ├── params.py             # SimulationParams: typed, versioned parameter schema (pydantic), the source of truth
 ├── params_forms.py       # Django forms and formsets generated from the schema (the parameter editor, sliders)
-├── presets.py            # named parameter presets (changes from the defaults)
-├── previews.py           # the live "Resulting Market" panel beside the parameter form
+├── presets.py            # named parameter presets (changes from the defaults); group templates (applicant groups only)
+├── origins.py            # where the parameters came from (preset or file) and what changed since; the parameters
+│                         #   that differ between two sets (the comparison page uses it too)
+├── previews.py           # the live "Resulting Market" panel beside the parameter form; the applicant groups in words
 ├── engine/               # model 2.1, pure numpy, no Django: rng (streams, Philox), population, utility, rank,
 │                         #   metrics, applications, signals, invitations, interviews, rol, match (deferred
 │                         #   acceptance), outcomes, validate (checks of every match), pipeline (run_pipeline),
@@ -141,14 +144,18 @@ nrmps/
 ├── ratelimit.py          # rate limits counted in the database (sign-ups per IP, runs and uploads per account)
 ├── population_csv.py     # CSV format for population upload/download (one module for both directions)
 ├── views.py              # public pages, simulation list, the simulation page, runs and uploads (HTMX)
-├── run_views.py          # a run's tabs (summary, population, before interviews, applications with filters, match),
-│                         #   the applicant and program lists, one agent's stages, downloads; the comparison page.
-│                         #   RunPages is the run a page shows: a user's run, or a saved example (page functions)
+├── run_views.py          # a run's tabs (summary, population, before interviews, applications with filters, match,
+│                         #   applicant groups), the applicant and program lists, one agent's stages, downloads; the
+│                         #   comparison page. RunPages is the run a page shows: a user's run, or a saved example
+│                         #   (page functions)
+├── tables.py             # the applicant and program lists' search, column filters (from the URL query), sort,
+│                         #   column statistics and shading steps, in numpy over RunData's arrays
 ├── examples.py           # saved example runs, public at /examples/: the registry (preset, seed, texts), saving
 │                         #   them as files, loading them without the database, whether they are out of date
 ├── example_runs/         # the saved runs' files (the format of `nrmp_run --out`), written by `nrmp_examples`
 ├── example_views.py      # the examples' pages for everyone: a run's pages, read-only, with a download limit
 ├── charts.py             # chart payloads: the run tabs' charts, one agent's network (static/js/nrmp-charts.js)
+├── groups.py             # outcomes by applicant group from the stored decisions: rows, key numbers, the tab's charts
 ├── compare.py            # two runs side by side (/compare/): what they share (stage fingerprints), key numbers with
 │                         #   differences, the parameters that differ, charts with both runs
 ├── account_views.py      # sign-up, account page, email confirmation, data export, deletion
@@ -175,10 +182,11 @@ nrmps/
                           #   (percent), help_tags (help_icon, page_help), chart_tags (chart_figure), run_tags
                           #   (run_url), seo_tags (jsonld)
 templates/nrmps/          # pages; partials/ (pipeline, run panel, population), components/, runs/ (the run's tabs
-                          #   extend runs/_layout.html), help/
+                          #   extend runs/_layout.html; _table_*.html: the lists' filters and statistics), help/
 theme/                    # base template and the Tailwind/daisyUI build (theme/static_src)
 static/js/site.js         # toasts, confirmation dialog, busy forms, HTMX errors, sliders, unsaved-changes guard,
-                          #   display settings (theme, chart patterns), autosubmit selects, list editors
+                          #   display settings (theme, chart patterns, table shading), autosubmit selects, list editors,
+                          #   the result lists' live filters
 static/js/nrmp-charts.js  # the chart registry: draws [data-chart] elements (ECharts charts, sigma.js networks) from
                           #   json_script payloads when they come into view; chart tokens, tip(), format.*
 static/vendor/            # htmx, Alpine.js, ECharts, sigma.js and graphology by version (`npm run vendor`)

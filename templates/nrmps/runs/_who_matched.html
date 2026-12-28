@@ -1,4 +1,4 @@
-{% load humanize format_tags chart_tags %}
+{% load humanize format_tags chart_tags run_tags %}
 {% comment %}Match rates by applicant group and strength decile. Context: outcome_views, charts.{% endcomment %}
 <section class="card bg-base-100 shadow-xl mb-6" aria-labelledby="groups-title">
   <div class="card-body">
@@ -40,7 +40,8 @@
       {% endfor %}
     </div>
     <p class="text-xs text-base-content/70">
-      Strength deciles group applicants by their latent strength: 1 is the weakest tenth, 10 the strongest.
+      Strength deciles group applicants by their latent strength: 1 is the weakest tenth, 10 the strongest. The
+      <a class="link" href="{% run_url 'groups' %}">Applicant groups</a> tab follows each group through every stage.
     </p>
   </div>
 </section>

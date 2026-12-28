@@ -24,11 +24,21 @@ from .exceptions import SimulationError
 from .forms import NewSimulationForm, PopulationUploadForm, SimulationForm
 from .limits import market_size_error, max_pairs
 from .models import PopulationUpload, SavedPreset, Side, Simulation, User
+from .origins import FILE, PRESET, origin_params, origin_record, origin_status
 from .params import DEFAULT_SEED, SimulationParams, load_params
 from .params_forms import IMPLEMENTED_SECTIONS, ParamsForm
 from .pipeline import get_pipeline, needs_run, pipeline_summary
 from .population_csv import MAX_UPLOAD_BYTES, MAX_UPLOAD_ROWS, columns, digest, parse_population_csv
-from .presets import PRESETS, preset_options, preset_params, resolve_preset, saved_params
+from .presets import (
+    GROUP_TEMPLATES,
+    PRESETS,
+    USER_PREFIX,
+    group_template_params,
+    preset_options,
+    preset_params,
+    resolve_preset,
+    saved_params,
+)
 from .previews import market_preview
 from .quotas import QuotaError, check_preset_quota, check_simulation_quota
 from .ratelimit import MESSAGE as RATE_MESSAGE
@@ -223,7 +233,7 @@ def terms(request):
 
 @require_GET
 def simulation_list(request):
-    """List the user's simulations (market, state, latest run and match rate) and saved presets."""
+    """List the user's simulations (preset, market, state, latest run and match rate) and saved presets."""
     rows = []
     for sim in Simulation.objects.owned_by(request.user).with_run_summary().order_by("-id"):
         try:
@@ -236,6 +246,7 @@ def simulation_list(request):
             {
                 "sim": sim,
                 "market": (params.market.n_applicants, params.n_programs()) if params else None,
+                "origin": origin_status(sim.origin, params) if params else None,
                 "state": pipeline_summary(get_pipeline(sim)),
                 "match_rate": (outcomes.get("match") or {}).get("match_rate"),
             }
@@ -262,6 +273,7 @@ def simulation_create(request):
                 form.add_error("preset", "That saved preset no longer fits the parameters; choose another.")
             else:
                 sim.set_params(params)
+                sim.origin = origin_record(PRESET, title, params, form.cleaned_data["preset"])
                 sim.save()
                 messages.success(
                     request, f"Simulation created from the preset “{title}”. Adjust the parameters or run it."
@@ -371,6 +383,12 @@ def simulation_manage(request, pk: int):
         elif request.POST.get("form_id") == "preset":
             _apply_preset(request, sim, current)
             return redirect(reverse("nrmps:simulation_manage", kwargs={"pk": sim.pk}) + "#parameters")
+        elif request.POST.get("form_id") == "reset_origin":
+            _reset_origin(request, sim, current)
+            return redirect(reverse("nrmps:simulation_manage", kwargs={"pk": sim.pk}) + "#parameters")
+        elif request.POST.get("form_id") == "group_template":
+            _apply_group_template(request, sim, current)
+            return redirect(reverse("nrmps:simulation_manage", kwargs={"pk": sim.pk}) + "#list-applicants__groups")
         elif request.POST.get("form_id") == "save_preset":
             _save_preset(request, sim)
             return redirect(reverse("nrmps:simulation_manage", kwargs={"pk": sim.pk}) + "#parameters")
@@ -384,9 +402,11 @@ def simulation_manage(request, pk: int):
 
     context = manage_context(request, sim, form=form, params_form=params_form)
     options = preset_options(request.user)
+    context["group_templates"] = list(GROUP_TEMPLATES.items())
     context["builtin_presets"] = [option for option in options if not option.own]
     context["own_presets"] = [option for option in options if option.own]
     context["preview"] = market_preview(current, sim.uploads_by_side())
+    context["origin"] = origin_status(sim.origin, current)
     warnings = current.warnings() if not params_form.is_bound else []
     implemented = set(IMPLEMENTED_SECTIONS)
     context["param_warnings"] = [w for w in warnings if w.path.split(".")[0] in implemented]
@@ -434,7 +454,9 @@ def demo(request):
         return redirect("nrmps:simulation_list")
     preset = PRESETS[key]
     sim = Simulation(owner=request.user, name=f"Demo: {preset.title}", description=preset.description)
-    sim.set_params(preset_params(key, seed=DEFAULT_SEED))
+    params = preset_params(key, seed=DEFAULT_SEED)
+    sim.set_params(params)
+    sim.origin = origin_record(PRESET, preset.title, params, key)
     sim.save()
     return _run_and_redirect(request, sim)
 
@@ -475,6 +497,8 @@ def params_preview(request, pk: int):
     context: dict[str, Any] = {"simulation": sim, "preview": None, "preview_errors": [], "oob": True}
     if form.is_valid() and form.params is not None:
         context["preview"] = market_preview(form.params, sim.uploads_by_side())
+        context["origin"] = origin_status(sim.origin, current, form.params)
+        context["origin_oob"] = True
     else:
         context["preview_errors"] = [f"{label}: {message}" for _anchor, label, message in form.error_summary()][:5]
     return render(request, "nrmps/partials/_params_preview.html", context)
@@ -495,8 +519,41 @@ def _apply_preset(request: HttpRequest, sim: Simulation, current: SimulationPara
         messages.error(request, f"The preset was not applied: {message}")
         return
     sim.set_params(params)
-    sim.save(update_fields=["params", "updated_at"])
+    sim.origin = origin_record(PRESET, title, params, request.POST.get("preset", ""))
+    sim.save(update_fields=["params", "origin", "updated_at"])
     messages.success(request, f"Applied the preset “{title}”: every parameter now comes from it (the seed is kept).")
+
+
+def _apply_group_template(request: HttpRequest, sim: Simulation, current: SimulationParams) -> None:
+    """Replace the simulation's applicant groups with a group template's, keeping every other saved parameter."""
+    key = request.POST.get("template", "")
+    if key not in GROUP_TEMPLATES:
+        messages.error(request, "Choose one of the group templates.")
+        return
+    template = GROUP_TEMPLATES[key]
+    params = group_template_params(key, current)
+    sim.set_params(params)
+    sim.save(update_fields=["params", "updated_at"])
+    message = f"The applicant groups now come from the template “{template.title}”; every other parameter is as it was."
+    if template.needs_signals and not params.signals.tiers:
+        message += " Its groups differ in signals: add signal tiers in the Signals section for that to matter."
+    messages.success(request, message)
+
+
+def _reset_origin(request: HttpRequest, sim: Simulation, current: SimulationParams) -> None:
+    """Restore the parameters of the simulation's origin (the preset or file they came from), keeping the seed."""
+    params = origin_params(sim.origin, current.run.seed)
+    if params is None:
+        messages.error(request, "There is no preset or file to go back to.")
+        return
+    if message := _size_error(params, sim):
+        messages.error(request, f"The parameters were not reset: {message}")
+        return
+    sim.set_params(params)
+    sim.save(update_fields=["params", "updated_at"])
+    what = "preset" if sim.origin.get("kind") == PRESET else "file"
+    title = sim.origin.get("title", "")
+    messages.success(request, f"Reset the parameters to the {what} “{title}” (the seed is kept).")
 
 
 def _save_preset(request: HttpRequest, sim: Simulation) -> None:
@@ -519,7 +576,9 @@ def _save_preset(request: HttpRequest, sim: Simulation) -> None:
     except ValidationError:
         messages.error(request, "The saved parameters are not valid. Fix them and save them first.")
         return
-    SavedPreset.objects.create(owner=user, name=name, description=description, params=saved_params(params))
+    saved = SavedPreset.objects.create(owner=user, name=name, description=description, params=saved_params(params))
+    sim.origin = origin_record(PRESET, name, params, f"{USER_PREFIX}{saved.pk}")
+    sim.save(update_fields=["origin", "updated_at"])
     messages.success(request, f"Saved the parameters as the preset “{name}”; new simulations can start from it.")
 
 
@@ -534,7 +593,11 @@ def simulation_duplicate(request, pk: int):
         return redirect("nrmps:simulation_list")
     with transaction.atomic():
         copy = Simulation.objects.create(
-            owner=request.user, name=f"Copy of {sim.name}"[:255], description=sim.description, params=sim.params
+            owner=request.user,
+            name=f"Copy of {sim.name}"[:255],
+            description=sim.description,
+            params=sim.params,
+            origin=sim.origin,
         )
         for upload in sim.uploads.all():
             upload.pk = None
@@ -582,7 +645,8 @@ def params_import(request, pk: int):
         messages.error(request, f"The parameters were not loaded: {message}")
         return redirect(target)
     sim.set_params(params)
-    sim.save(update_fields=["params", "updated_at"])
+    sim.origin = origin_record(FILE, upload.name or "a file", params)
+    sim.save(update_fields=["params", "origin", "updated_at"])
     messages.success(request, f"Loaded the parameters from {upload.name}.")
     return redirect(target)
 

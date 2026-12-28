@@ -1,0 +1,126 @@
+{% load humanize help_tags %}
+{% comment %}
+  The search, filters, row count, statistics and shading of a run's applicants or programs list, then its rows
+  (nrmps.tables; context from run_views._list_page). The form is a plain GET form; with JavaScript, HTMX updates the
+  rows (#table-results) as you type or choose and puts the state in the address, as a plain submission does. The
+  parts that change with the rows (the count, the filters in force, the statistics) are swapped in out of band
+  (_table_update.html), so the form keeps its focus and what is being typed, and the count's live region stays put.
+  Going back re-renders this block from the server (hx-history-elt with hx-history="false"), so the form always
+  matches the rows.
+{% endcomment %}
+<div id="table-block" hx-history-elt hx-history="false">
+  <form id="table-filters" method="get" action="{{ request.path }}" class="mb-3" role="search"
+        aria-label="Search and filter the {{ table.noun }}"
+        hx-get="{{ request.path }}" hx-target="#table-results" hx-swap="outerHTML show:none" hx-push-url="true"
+        hx-sync="this:replace" hx-trigger="submit, change, filters-typed" data-live-filters>
+    <div class="flex flex-wrap items-end gap-x-4">
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend"><label for="filter-q">Search {{ table.noun }} by name</label></legend>
+        <div class="flex items-center gap-1">
+          <input id="filter-q" type="search" name="q" value="{{ filter_form.search }}" maxlength="100"
+                 class="input input-sm w-64 max-w-[65vw]" autocomplete="off" placeholder="Name contains…">
+          {% help_icon "action" "table_search" %}
+        </div>
+      </fieldset>
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend"><label for="page_size">Rows per page</label></legend>
+        <select id="page_size" name="page_size" class="select select-sm w-32" data-default="100">
+          {% for size in page_sizes %}
+            <option value="{{ size }}"{% if page_size == size %} selected{% endif %}>{{ size }}</option>
+          {% endfor %}
+        </select>
+      </fieldset>
+      <noscript><button type="submit" class="btn btn-sm btn-primary mb-1">Search</button></noscript>
+    </div>
+    <details class="collapse collapse-arrow bg-base-200 mt-2"{% if query.column_filters %} open{% endif %}>
+      <summary class="collapse-title font-medium">
+        Filter by column
+        <span id="filter-count" class="badge badge-sm badge-neutral ml-1 empty:hidden">{% include "nrmps/runs/_table_filter_count.html" %}</span>
+      </summary>
+      <div class="collapse-content">
+        <div class="flex items-start gap-1 mb-2">
+          <p class="text-sm text-base-content/70">
+            Rows must pass every filter. A range keeps the values from its first number to its second, both
+            included; leave either end empty. The grey numbers in the boxes are each column's smallest and largest
+            value over all {{ table.size|intcomma }} {{ table.noun }}.
+          </p>
+          {% help_icon "action" "table_filters" %}
+        </div>
+        {% if filter_form.choices or filter_form.texts %}
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4">
+            {% for choice in filter_form.choices %}
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">{{ choice.column.label }}</legend>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {% for option in choice.options %}
+                    <label class="label text-sm text-base-content cursor-pointer">
+                      <input type="checkbox" class="checkbox checkbox-sm" name="{{ choice.column.key }}" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
+                      {{ option.label }}
+                    </label>
+                  {% endfor %}
+                  {% help_icon "column" choice.column.help "filter" %}
+                </div>
+              </fieldset>
+            {% endfor %}
+            {% for text in filter_form.texts %}
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend"><label for="filter-{{ text.column.key }}">{{ text.column.label }}: name contains</label></legend>
+                <div class="flex items-center gap-1">
+                  <input id="filter-{{ text.column.key }}" type="search" name="{{ text.column.key }}" value="{{ text.value }}" maxlength="100" class="input input-sm w-full" autocomplete="off">
+                  {% help_icon "column" text.column.help "filter" %}
+                </div>
+              </fieldset>
+            {% endfor %}
+          </div>
+        {% endif %}
+        {% for section in filter_form.sections %}
+          <div class="flex items-center gap-1 mt-3">
+            <h3 class="font-semibold text-sm">{{ section.title }}</h3>
+            {% if section.key != "columns" %}{% help_icon "column" section.help "filter" %}{% endif %}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4">
+            {% for range in section.ranges %}
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">{{ range.column.label }}</legend>
+                <div class="flex items-center gap-1">
+                  <input type="number" step="any" inputmode="decimal" name="{{ range.column.key }}_min" value="{{ range.low }}"
+                         class="input input-sm w-full" aria-label="{{ range.column.label }} from"{% if range.bounds %} placeholder="{{ range.bounds.0 }}"{% endif %}>
+                  <span aria-hidden="true">–</span>
+                  <input type="number" step="any" inputmode="decimal" name="{{ range.column.key }}_max" value="{{ range.high }}"
+                         class="input input-sm w-full" aria-label="{{ range.column.label }} to"{% if range.bounds %} placeholder="{{ range.bounds.1 }}"{% endif %}>
+                  {% if section.key == "columns" %}{% help_icon "column" range.column.help "filter" %}{% endif %}
+                </div>
+              </fieldset>
+            {% endfor %}
+          </div>
+        {% endfor %}
+        <div class="flex flex-wrap gap-2 mt-4">
+          <button type="submit" class="btn btn-sm btn-primary">Apply filters</button>
+          <a class="btn btn-sm btn-outline" href="{{ request.path }}{% if clear_query %}?{{ clear_query }}{% endif %}" data-clear-filters>Clear all filters</a>
+        </div>
+      </div>
+    </details>
+  </form>
+
+  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-2">
+    <p id="table-count" class="text-sm font-medium" aria-live="polite">{% include "nrmps/runs/_table_count.html" %}</p>
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <label class="label text-sm text-base-content cursor-pointer" for="table-shading">
+        <input type="checkbox" id="table-shading" class="toggle toggle-sm toggle-primary" role="switch" data-display-shading>
+        Shade values
+      </label>
+      {% help_icon "action" "table_shading" %}
+      <span class="shade-legend text-xs text-base-content/70" aria-hidden="true">
+        lower <span class="shade-swatch shade-1"></span><span class="shade-swatch shade-2"></span><span class="shade-swatch shade-3"></span><span class="shade-swatch shade-4"></span><span class="shade-swatch shade-5"></span> higher, per column
+      </span>
+    </div>
+  </div>
+  <div id="table-chips">{% include "nrmps/runs/_table_chips.html" %}</div>
+
+  <details class="collapse collapse-arrow bg-base-200 mb-3" open>
+    <summary class="collapse-title font-medium">Column statistics</summary>
+    <div class="collapse-content" id="table-stats">{% include "nrmps/runs/_table_stats.html" %}</div>
+  </details>
+
+  {% include results_template %}
+</div>

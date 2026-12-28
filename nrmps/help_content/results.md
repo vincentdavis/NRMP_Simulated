@@ -6,8 +6,8 @@ seo_title: Reading the results of a simulated Match
 description: What each number, table and chart of a simulated Match means: match rate, positions filled, sorting, who gets interviews and who matches where.
 ---
 
-A run's pages are tabs: Summary, Population, Before interviews, Applications and interviews, Match, Applicants and
-Programs. Each tab opens with its key numbers, and "?" buttons explain the columns of every table.
+A run's pages are tabs: Summary, Population, Before interviews, Applications and interviews, Match, Applicant
+groups, Applicants and Programs. Each tab opens with its key numbers, and "?" buttons explain the columns of every table.
 
 ## Summary
 
@@ -102,10 +102,41 @@ Checks
 the share who matched, who had a rank order list but did not match, and who had no list. Its tables break the match
 rate, the mean choice matched and interviews down by applicant group and by strength decile.
 
+## Applicant groups
+
+Each applicant group through every stage. The first chart shows who matched in each group: the share who matched,
+who had a rank order list but did not match, and who had no list. The second shows each group's applications,
+signals (when there are any), interview invitations, interviews and programs ranked, per applicant of the group. The
+table gives all of these, with the share of the group that had no interview, the match rate (of applicants with a
+list, as NRMP reports count it, and under it the share of all the group's applicants), the unmatched, the share
+matched to their first choice, the mean choice matched and the mean quality percentile of the programs they matched
+to; its last row is all applicants. Under it, each group's settings in words. A group's name opens the list of its
+applicants.
+
+Read a gap between groups through their settings, the only way groups differ ([what a group
+is](/help/model/#applicant-groups)). A group with as many applications but fewer invitations is one programs judge weaker; a
+group that interviews as often but matches less often ranks programs that also want stronger applicants. A small
+group's numbers can be far off by chance: run again with another seed to see how much they move, or compare two runs
+with the same seed that differ only in the groups.
+
 ## Applicants, programs and one agent's page
 
 The lists show every applicant or program with its attributes, weights, pre-interview results and outcome, and sort
-by any column. An applicant's page shows how far each of their applications got, as a network (one point per
+by any column. **Search by name** keeps the rows whose name contains what you type (capitals do not matter), and
+**Filter by column** narrows them further: a range for any number column, attribute or weight (both ends included;
+leave either empty), the values of a column such as the group, the tier or the outcome, or a name that the first
+choice or the match shows. The filters run on every row, not only the page in view; the count above the table says how
+many pass, each filter in force shows as a link that removes it, and the address keeps them, so a filtered list can
+be bookmarked or shared, and Back returns to the previous filters.
+
+**Column statistics** gives the minimum, mean and maximum of each number column, attribute and weight over the rows
+that pass the filters, and how many have each group, tier or outcome: filter to the unmatched applicants, for
+example, and compare their mean strength with everyone's. **Shade values** colours each number by its size within
+its own column, in five steps of one colour from the column's minimum to its maximum among the filtered rows; compare
+shades down a column, not across columns. It is off until you turn it on, and your browser remembers it (it is also
+in the display settings, the moon button).
+
+An applicant's page shows how far each of their applications got, as a network (one point per
 program) and as a funnel like the one on the Applications and interviews tab, then follows them through the stages
 in a table: every program they applied to, the signal they sent, the invitation and its wave, whether they
 interviewed, both sides' views after the interview, where each side put the other on its list, and the match. Its

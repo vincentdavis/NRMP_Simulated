@@ -81,6 +81,7 @@ urlpatterns = [
     path("examples/<slug:slug>/before-interviews/", example_views.example_pre_interview, name="example_pre_interview"),
     path("examples/<slug:slug>/applications/", example_views.example_applications, name="example_applications"),
     path("examples/<slug:slug>/match/", example_views.example_match, name="example_match"),
+    path("examples/<slug:slug>/groups/", example_views.example_groups, name="example_groups"),
     path("examples/<slug:slug>/applicants/", example_views.example_applicants, name="example_applicants"),
     path("examples/<slug:slug>/applicants/<int:index>/", example_views.example_applicant, name="example_applicant"),
     path("examples/<slug:slug>/programs/", example_views.example_programs, name="example_programs"),
@@ -121,6 +122,7 @@ urlpatterns = [
     ),
     path("simulations/<int:pk>/runs/<int:number>/applications/", run_views.run_applications, name="run_applications"),
     path("simulations/<int:pk>/runs/<int:number>/match/", run_views.run_match, name="run_match"),
+    path("simulations/<int:pk>/runs/<int:number>/groups/", run_views.run_groups, name="run_groups"),
     path("simulations/<int:pk>/runs/<int:number>/applicants/", run_views.run_applicants, name="run_applicants"),
     path(
         "simulations/<int:pk>/runs/<int:number>/applicants/<int:index>/",

@@ -100,6 +100,11 @@ class Simulation(models.Model):
     params = models.JSONField(
         default=default_params, help_text="The draft parameters (schema v2 of nrmps.params); runs copy them."
     )
+    origin = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="Where the parameters came from (nrmps.origins): a preset or a file, with its parameters then.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -222,6 +227,7 @@ class SimulationRun(models.Model):
     params_hash = models.CharField(max_length=64)
     seed = models.BigIntegerField()
     seed_was_drawn = models.BooleanField(default=False, help_text="The draft had no seed, so one was drawn.")
+    origin = models.JSONField(default=dict, blank=True, help_text="The simulation's origin when the run started.")
     replicate = models.PositiveIntegerField(default=0)
     population_source = models.JSONField(default=dict, help_text='Per side: "generated" or the uploaded file name.')
     population_digest = models.CharField(max_length=64, blank=True, default="")

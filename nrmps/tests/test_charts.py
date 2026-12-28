@@ -70,6 +70,8 @@ def test_every_chart_of_a_run(finished_run):
         "sorting",
         "program_fill",
         "match_by_strength",
+        "group_outcomes",
+        "group_funnel",
     }
     for chart in charts.values():
         assert chart["summary"]
@@ -196,7 +198,7 @@ def test_runs_from_before_the_match_draw_the_population_charts(auth_client, fini
     assert "funnel" not in charts
     assert charts["perception_applicants"]["payload"]["post"] is None
     # The charts of the later tabs need the stage decisions, except the choices, which the diagnostics keep.
-    for key in ("interviews", "list_length", "sorting", "program_fill", "match_by_strength"):
+    for key in ("interviews", "list_length", "sorting", "program_fill", "match_by_strength", "group_outcomes"):
         assert charts[key] is None, key
     assert charts["matched_choice"]["summary"]
 
@@ -208,13 +210,14 @@ def test_every_chart_on_the_run_tabs_has_its_question_and_help(auth_client, fini
     """Captions and "?" popovers come from the chart catalog; each chart carries its colour role."""
     kwargs = {"pk": finished_run.simulation_id, "number": finished_run.number}
     shown = set()
-    for view in ("nrmps:run_population", "nrmps:run_pre_interview", "nrmps:run_applications", "nrmps:run_match"):
+    views = ("nrmps:run_population", "nrmps:run_pre_interview", "nrmps:run_applications", "nrmps:run_match")
+    for view in (*views, "nrmps:run_groups"):
         body = auth_client.get(reverse(view, kwargs=kwargs)).content.decode()
         for key, chart in help_registry.CHARTS.items():
             if f'popovertarget="help-chart-{key.replace("_", "-")}"' in body:
                 shown.add(key)
                 assert escape(str(chart.title)) in body
-        assert 'data-series="program"' in body or view == "nrmps:run_applications"
+        assert 'data-series="program"' in body or view in {"nrmps:run_applications", "nrmps:run_groups"}
     # Every chart of the catalog except those of the parameters (test_setup), an agent's page and the comparison of two
     # runs (test_compare).
     others = {"setup", "agent", "compare"}

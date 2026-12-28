@@ -944,14 +944,15 @@
   // series' role picks its colour: "matched" (series 3), "neutral", or "strong" (the neutral, nearer the ink). Both
   // greys show against the background and the parts touch, so a part of one percent at the top of a bar is still
   // drawn (a gap between the parts would swallow it, and the bar would seem to stop short of 100%). `extra` adds rows
-  // to the tooltip (format "share" or "count"; null shows as "-"). Below 480 px a legend of three wraps onto a second
-  // line, which gets room above the bars.
+  // to the tooltip (format "share", "count" or "mean", a number with one decimal; null shows as "-"). Below 480 px a
+  // legend of three wraps onto a second line, which gets room above the bars.
   register("shares", (p, t, element, option) => {
     const narrow = element.clientWidth < 480;
     const totals = p.labels.map((_label, k) => p.series.reduce((sum, series) => sum + series.counts[k], 0));
     const colours = { matched: t.matched, neutral: t.neutral, strong: mix(t.neutral, t.ink, 0.5) };
     const shown = (row, k) => {
       if (row.values[k] === null) return "-";
+      if (row.format === "mean") return format.fixed(row.values[k], 1);
       return row.format === "share" ? format.share(row.values[k]) : format.count(row.values[k]);
     };
     return {
@@ -1028,6 +1029,42 @@
       })),
     };
   });
+
+  // Several numbers per category side by side {labels, names, unit, series: [{name, values}]}: one bar per series in
+  // each category, the series in the order of a sequence (applications through programs ranked) coloured along the
+  // sequential scale, so the bars of one category step down like a funnel. Values are numbers in `unit` (per
+  // applicant), with one decimal in the tooltip; null draws no bar. Below 480 px the legend wraps and gets room.
+  register("grouped", (p, t, element, option) => {
+    const narrow = element.clientWidth < 480;
+    return {
+      ...option,
+      legend: { ...option.legend, show: true },
+      grid: { ...option.grid, top: narrow && p.series.length > 2 ? 72 : option.grid.top },
+      tooltip: {
+        ...option.tooltip,
+        trigger: "axis",
+        axisPointer: shadowPointer(t),
+        formatter: (items) => {
+          const k = items[0].dataIndex;
+          const rows = p.series.map((series) => [
+            series.name,
+            series.values[k] === null ? "-" : `${format.fixed(series.values[k], 1)} ${p.unit}`,
+          ]);
+          return tip(p.names[k], rows);
+        },
+      },
+      xAxis: categoryAxis(t, element.dataset.xLabel || "", p.labels),
+      yAxis: axis(t, element.dataset.yLabel || "", { type: "value", axisLabel: { color: t.muted } }),
+      series: p.series.map((series, s) => ({
+        name: series.name,
+        type: "bar",
+        barMaxWidth: 16,
+        barGap: "10%",
+        data: series.values,
+        itemStyle: { color: scaleStep(t.stages, s, p.series.length), borderRadius: [3, 3, 0, 0] },
+      })),
+    };
+  }, { widths: [480] });
 
   // Who matched where {rows: [{label, range, total}], columns: [{label, short, range}], counts: [[...]], sorting}:
   // rows are the applicants' strength fifths (the weakest first, drawn at the bottom), column 0 is "Not matched" and

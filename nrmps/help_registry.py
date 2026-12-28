@@ -73,15 +73,35 @@ ACTIONS: dict[str, HelpEntry] = {
         _("Apply preset"),
         _(
             "Replaces every parameter with the preset's (the seed stays, so the same preset gives the same "
-            "market). Parameters you changed without saving are lost."
+            "market). Parameters you changed without saving are lost. The line under the Parameters heading then "
+            "names the preset and lists every parameter you change from it."
         ),
         "parameters",
+    ),
+    "reset_origin": HelpEntry(
+        _("Reset to the preset"),
+        _(
+            "Undoes the changes listed above it: every parameter goes back to the value of the preset (or the "
+            "parameter file) the simulation's parameters came from, as it was when it was applied. The seed stays; "
+            "parameters you changed without saving are lost."
+        ),
+        "parameters",
+    ),
+    "group_template": HelpEntry(
+        _("Use template"),
+        _(
+            "Replaces the applicant groups with the template's and saves them; every other parameter stays as it is "
+            "saved. Changes you have not saved are lost. Each template sets up groups for one research question, "
+            "which the guide describes."
+        ),
+        "model#applicant-groups",
     ),
     "save_preset": HelpEntry(
         _("Save as preset"),
         _(
             "Saves the simulation's saved parameters (not changes you have not saved, and not the seed) as a preset "
-            "of yours: new simulations and Apply preset can then start from it."
+            "of yours: new simulations and Apply preset can then start from it, and this simulation's parameters "
+            "are then based on it."
         ),
         "parameters",
     ),
@@ -129,6 +149,34 @@ ACTIONS: dict[str, HelpEntry] = {
         ),
         "csv",
     ),
+    "table_search": HelpEntry(
+        _("Search by name"),
+        _(
+            "Keeps the rows whose name contains what you type, ignoring capitals, with the other filters. The list "
+            "updates as you type, and the address keeps the search, so you can share it or go back to it."
+        ),
+        "results#applicants-programs-and-one-agents-page",
+    ),
+    "table_filters": HelpEntry(
+        _("Filter by column"),
+        _(
+            "Keeps the rows that pass every filter: a range of a number column (both ends included, either may be "
+            "left empty), the values of a column such as the group, or a name another column shows. The filters run "
+            "over every row, not only this page; the count, the statistics and the shading follow them. A filter in "
+            "force shows above the table: its link removes it."
+        ),
+        "results#applicants-programs-and-one-agents-page",
+    ),
+    "table_shading": HelpEntry(
+        _("Shade values"),
+        _(
+            "Shades each number by its size within its own column: five steps of one colour from the column's "
+            "smallest value to its largest among the rows that pass the filters. Columns are not on one scale, so "
+            "compare shades down a column, not across. The numbers stay in the cells. Your browser remembers the "
+            "choice; it is also in the display settings."
+        ),
+        "results#applicants-programs-and-one-agents-page",
+    ),
     "compare_rerun": HelpEntry(
         _("Run B again with A's seed"),
         _(
@@ -146,6 +194,7 @@ def _column(title: Text, text: Text, more: str = "results") -> HelpEntry:
 
 
 RANK_1 = _("1 is the favourite.")
+_GROUPS = "results#applicant-groups"
 
 COLUMNS: dict[str, HelpEntry] = {
     # The comparison of two runs.
@@ -162,7 +211,11 @@ COLUMNS: dict[str, HelpEntry] = {
     "applicants.name": _column(
         _("Name"), _("Open the applicant's page: every program they applied to, stage by stage.")
     ),
-    "applicants.group": _column(_("Group"), _("The applicant group (for example US MD seniors)."), "model"),
+    "applicants.group": _column(
+        _("Group"),
+        _("The applicant group (for example US MD seniors). The Applicant groups tab compares the groups."),
+        "model#applicant-groups",
+    ),
     "applicants.strength": _column(
         _("Strength"), _("Latent strength on the z-scale: 0 is average, 1 is one standard deviation above."), "model"
     ),
@@ -171,6 +224,10 @@ COLUMNS: dict[str, HelpEntry] = {
     "applicants.interviews": _column(_("Interviews"), _("How many interviews the applicant attended.")),
     "applicants.match": _column(
         _("Matched to"), _("The program of the match, and where the applicant had put it on their list.")
+    ),
+    "applicants.match_rank": _column(
+        _("Choice matched"),
+        format_lazy("{}{}", _("Where the applicant ranked the program they matched to (blank if unmatched). "), RANK_1),
     ),
     "applicants.attributes": _column(
         _("Attributes"), _("The applicant's attributes that programs evaluate, on the z-scale."), "model"
@@ -200,6 +257,7 @@ COLUMNS: dict[str, HelpEntry] = {
     "programs.applications": _column(_("Applications"), _("How many applicants applied to the program.")),
     "programs.interviews": _column(_("Interviews"), _("How many applicants the program interviewed.")),
     "programs.fill": _column(_("Filled"), _("Positions filled in the match, of the program's positions.")),
+    "programs.fill_rate": _column(_("Fill rate"), _("The share of the program's positions filled in the match.")),
     "programs.attributes": _column(
         _("Attributes"), _("The program's attributes that applicants evaluate, on the z-scale."), "model"
     ),
@@ -215,6 +273,22 @@ COLUMNS: dict[str, HelpEntry] = {
     ),
     "programs.popularity": _column(
         _("Ranked first by"), _("How many applicants would rank this program first before interviews.")
+    ),
+    # The statistics of a list's filtered rows.
+    "stats.column": _column(
+        _("Column"),
+        _(
+            "A number column of the list, or one attribute or weight. When some rows have no value (fidelity is "
+            "undefined for an agent whose rankings cannot be compared, the choice matched for the unmatched), it says "
+            "how many have one."
+        ),
+    ),
+    "stats.min": _column(_("Min"), _("The smallest value among the rows that pass the filters, on every page.")),
+    "stats.mean": _column(_("Mean"), _("The average of the rows that pass the filters, on every page.")),
+    "stats.max": _column(_("Max"), _("The largest value among the rows that pass the filters, on every page.")),
+    "stats.overall": _column(
+        _("Mean of all"),
+        _("The average over every row, filtered or not: compare it with the mean of the rows that pass the filters."),
     ),
     # One agent's page: the stages.
     "agent_stages.pre_rank": _column(
@@ -278,11 +352,72 @@ COLUMNS: dict[str, HelpEntry] = {
         _("Program's list rank"), _("Where the program put the applicant on its rank order list.")
     ),
     "applications.match": _column(_("Match"), _("Marks the applications that ended in the match.")),
+    # Outcomes by applicant group (the Applicant groups tab).
+    "groups.name": _column(
+        _("Group"),
+        _("The applicant group, with its settings in words. Open it for the list of its applicants."),
+        "results#applicant-groups",
+    ),
+    "groups.applicants": _column(
+        _("Applicants"), _("How many applicants are in the group, and their share of all applicants."), _GROUPS
+    ),
+    "groups.strength": _column(
+        _("Strength"),
+        _(
+            "The group's mean latent strength as drawn (z-scale: 0 is average). Programs see strength only through "
+            "their own noisy view, and never the group itself."
+        ),
+        _GROUPS,
+    ),
+    "groups.applications": _column(_("Applications"), _("Applications per applicant of the group."), _GROUPS),
+    "groups.signals": _column(_("Signals"), _("Signals sent per applicant of the group."), _GROUPS),
+    "groups.invitations": _column(
+        _("Invitations"), _("Interview invitations per applicant of the group, accepted or not."), _GROUPS
+    ),
+    "groups.interviews": _column(_("Interviews"), _("Interviews held per applicant of the group."), _GROUPS),
+    "groups.no_interview": _column(
+        _("No interview"),
+        _("The share of the group's applicants who had no interview, and so no rank order list."),
+        _GROUPS,
+    ),
+    "groups.ranked": _column(
+        _("Programs ranked"), _("Programs on the applicant's rank order list, per applicant of the group."), _GROUPS
+    ),
+    "groups.certified": _column(
+        _("With a list"), _("Applicants of the group who submitted a rank order list of at least one program."), _GROUPS
+    ),
+    "groups.match_rate": _column(
+        _("Match rate"),
+        _(
+            "Matched applicants as a share of those with a rank order list, as NRMP reports count it. Under it, the "
+            "share of all the group's applicants who matched."
+        ),
+        _GROUPS,
+    ),
+    "groups.unmatched": _column(
+        _("Unmatched"), _("Applicants of the group with a rank order list who did not match."), _GROUPS
+    ),
+    "groups.first_choice": _column(
+        _("First choice"), _("The share of the group's matched applicants who matched to their first choice."), _GROUPS
+    ),
+    "groups.mean_rank": _column(
+        _("Mean choice matched"),
+        _("Where matched applicants had ranked the program they matched to, on average: 1 is the first choice."),
+        _GROUPS,
+    ),
+    "groups.matched_quality": _column(
+        _("Program quality"),
+        _(
+            "The mean quality percentile of the programs the group's applicants matched to: 50 is a program of "
+            "middling quality, 100 the best."
+        ),
+        _GROUPS,
+    ),
 }
 
 _RUN_TABS = _(
-    "The tabs above lead to the population, the views before interviews, the applications, the match, "
-    "and the lists of applicants and programs."
+    "The tabs above lead to the population, the views before interviews, the applications, the match, the "
+    "applicant groups, and the lists of applicants and programs."
 )
 
 PAGES: dict[str, PageHelp] = {
@@ -314,6 +449,8 @@ PAGES: dict[str, PageHelp] = {
             "save_params",
             "save_and_run",
             "apply_preset",
+            "reset_origin",
+            "group_template",
             "save_preset",
             "load_params",
             "upload",
@@ -389,6 +526,22 @@ PAGES: dict[str, PageHelp] = {
         (_RUN_TABS,),
         more="results",
     ),
+    "run_groups": PageHelp(
+        _("Applicant groups"),
+        _(
+            "How each applicant group fared at every stage: applications, signals, invitations and interviews per "
+            "applicant, who had no interview, who matched, the choice they matched to and the quality of the "
+            "programs they matched to. A group differs from the others only through its settings: its share, "
+            "strength, applications and signals."
+        ),
+        (
+            _("Open a group for the list of its applicants."),
+            _("To study other groups, change them on the simulation page, or start from a group template."),
+            _RUN_TABS,
+        ),
+        columns=tuple(key for key in COLUMNS if key.startswith("groups.")),
+        more="results#applicant-groups",
+    ),
     "compare": PageHelp(
         _("Compare two runs"),
         _(
@@ -409,18 +562,38 @@ PAGES: dict[str, PageHelp] = {
     ),
     "run_applicants": PageHelp(
         _("The applicants of a run"),
-        _("Every applicant with their attributes, weights, pre-interview results and outcome."),
-        (_("Sort by a column, or open an applicant's page."),),
-        actions=("download_csv",),
-        columns=tuple(key for key in COLUMNS if key.startswith("applicants.")),
+        _(
+            "Every applicant with their attributes, weights, pre-interview results and outcome. Search by name, "
+            "filter by any column, attribute or weight, and read the minimum, mean and maximum of the applicants "
+            "that pass the filters."
+        ),
+        (
+            _("Search by name, or open Filter by column: the list, its count and its statistics follow."),
+            _("Sort by a column, turn on Shade values, or open an applicant's page."),
+        ),
+        actions=("table_search", "table_filters", "table_shading", "download_csv"),
+        columns=(
+            *(key for key in COLUMNS if key.startswith("applicants.")),
+            *(key for key in COLUMNS if key.startswith("stats.")),
+        ),
         more="results",
     ),
     "run_programs": PageHelp(
         _("The programs of a run"),
-        _("Every program with its attributes, weights, positions, pre-interview results and fill."),
-        (_("Sort by a column, or open a program's page."),),
-        actions=("download_csv",),
-        columns=tuple(key for key in COLUMNS if key.startswith("programs.")),
+        _(
+            "Every program with its attributes, weights, positions, pre-interview results and fill. Search by name, "
+            "filter by any column, attribute or weight, and read the minimum, mean and maximum of the programs that "
+            "pass the filters."
+        ),
+        (
+            _("Search by name, or open Filter by column: the list, its count and its statistics follow."),
+            _("Sort by a column, turn on Shade values, or open a program's page."),
+        ),
+        actions=("table_search", "table_filters", "table_shading", "download_csv"),
+        columns=(
+            *(key for key in COLUMNS if key.startswith("programs.")),
+            *(key for key in COLUMNS if key.startswith("stats.")),
+        ),
         more="results",
     ),
     "run_agent": PageHelp(
@@ -462,6 +635,7 @@ CHART_PLACES: dict[str, Text] = {
     "pre_interview": _("Before interviews tab"),
     "applications": _("Applications and interviews tab"),
     "match": _("Match tab"),
+    "groups": _("Applicant groups tab"),
     "agent": _("One applicant's or program's page"),
     "compare": _("Comparing two runs"),
 }
@@ -744,6 +918,42 @@ CHARTS: dict[str, ChartHelp] = {
         ),
         _("Strength is the applicant's latent strength, which each program sees only through its own noisy view."),
         tab="match",
+    ),
+    "group_outcomes": ChartHelp(
+        _("Which applicant groups match?"),
+        _(
+            "Each applicant group as a bar of all its applicants (100%): the share who matched, who submitted a rank "
+            "order list but did not match, and who had no list (no interview, or no program they would rank)."
+        ),
+        _(
+            "Compare the green parts: a group with less green matched less often. Hover a bar for the numbers, the "
+            "match rate among applicants with a list (the rate NRMP reports use) and the interviews per applicant. "
+            "The table below gives every stage."
+        ),
+        _(
+            "A group differs from the others only through its share, strength, applications and signals: programs "
+            "never see the group itself. A small group's numbers can be far off by chance; run again with another "
+            "seed to see how much they move."
+        ),
+        tab="groups",
+    ),
+    "group_funnel": ChartHelp(
+        _("How far does each group get through the stages?"),
+        _(
+            "For each applicant group, its applications, signals (when there are any), interview invitations and "
+            "interviews, each per applicant of the group, and the programs ranked when a rank order list rule "
+            "leaves some interviews off the lists."
+        ),
+        _(
+            "Within a group the bars step down from applications to interviews: the steeper the drop, the fewer "
+            "of its applications lead to an interview. Compare the same bar across groups: a group with as many "
+            "applications but fewer interviews is passed over by programs. Hover a group for its numbers."
+        ),
+        _(
+            "Applicants rank every program they interviewed at unless the applicants' rank list rule (a list of the "
+            "top k, or a reservation utility) leaves some off; the table below gives the programs ranked either way."
+        ),
+        tab="groups",
     ),
     "ego_applicant": ChartHelp(
         _("How far did each of this applicant's applications get?"),

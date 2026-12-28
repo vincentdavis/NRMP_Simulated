@@ -217,7 +217,11 @@ class MarketParams(ParamGroup):
 
 
 class ApplicantGroup(ParamGroup):
-    """One applicant group (for example US MD seniors) with its share and strength distribution."""
+    """One applicant group (for example US MD seniors): its share, strength distribution, applications and signals.
+
+    Programs never see the group itself: a group differs from the others only through these settings (model_spec.md
+    §4.1, §7.1, §7.2).
+    """
 
     name: str = key_field("Name", "Group name, for example us_md")
     share: float = param(
@@ -226,7 +230,10 @@ class ApplicantGroup(ParamGroup):
     strength_mean: float = param(
         0.0,
         title="Strength mean",
-        description="Mean latent strength of the group, in SD units; only differences between groups matter.",
+        description=(
+            "Mean latent strength of the group, in SD units: how strong programs find its applicants. Only "
+            "differences between groups matter."
+        ),
         unit="SD",
         ge=-3,
         le=3,
@@ -244,7 +251,10 @@ class ApplicantGroup(ParamGroup):
     n_signals: int | None = param(
         None,
         title="Signals",
-        description="Most signals an applicant in this group sends; blank uses the signal tiers in full.",
+        description=(
+            "Most signals an applicant in this group sends, filling the tiers in order; blank sends every signal. "
+            "Needs signal tiers."
+        ),
         ge=0,
         le=100,
     )
@@ -295,7 +305,10 @@ class ApplicantsParams(ParamGroup):
 
     groups: list[ApplicantGroup] = param(
         title="Applicant groups",
-        description="Applicant types, their shares and strength distributions.",
+        description=(
+            "The kinds of applicant to compare: each group's share, strength and, optionally, its own applications "
+            "and signals."
+        ),
         default_factory=default_groups,
         min_length=1,
         max_length=MAX_GROUPS,
@@ -906,6 +919,24 @@ class SimulationParams(ParamGroup):
                     "invites.interviews_per_position",
                     f"{slots / self.market.n_applicants:.1f} interview slots per applicant is less than half "
                     f"the interview cap ({self.interview.applicant_cap}), so most applicants could never reach it.",
+                )
+            )
+        groups = self.applicants.groups
+        if not self.signals.tiers and (limited := [g.name for g in groups if g.n_signals is not None]):
+            found.append(
+                ParamWarning(
+                    "applicants.groups",
+                    f"Signals is set for the applicant group {', '.join(limited)}, but there are no signal tiers, so "
+                    "nobody sends signals. Add tiers in the Signals section.",
+                )
+            )
+        if self.apps.strategy == "all" and (counted := [g.name for g in groups if g.applications_mean is not None]):
+            found.append(
+                ParamWarning(
+                    "applicants.groups",
+                    f"Applications (mean) of the applicant group {', '.join(counted)} has no effect: with the strategy "
+                    "to apply to all, "
+                    "every applicant applies to every program.",
                 )
             )
         keys = {attribute.key for attribute in self.applicants.attributes}

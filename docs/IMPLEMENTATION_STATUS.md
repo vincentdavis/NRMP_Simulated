@@ -524,6 +524,77 @@ parameters with a blank seed load as 1234; migration `0020` gives each simulatio
 latest run (so its next run repeats it), or 1234 when it has none. Runs that drew a seed keep `seed_was_drawn`, and
 their page still says so. The panel beside the form is now headed "Resulting Market".
 
+**2026-12-06: the page keeps showing the preset.** After Apply preset the page reloaded with the presets box closed
+and the choice back on its first option, so nothing said which preset the parameters came from. A simulation now
+records its origin (`Simulation.origin`, `nrmps/origins.py`): the preset (built in or saved) or the parameter file
+that set its parameters, with those parameters as they were, without the seed. New simulations, Apply preset, the
+demo, Load parameters, Save as preset (the simulation is then based on the new preset) and Duplicate record it; runs
+keep a copy (`SimulationRun.origin`). Under the Parameters heading a line names the origin and lists every parameter
+changed from it ("Applicants (Market): 60 → 75"), each linked to its field, with a "Reset to the preset" button
+(restores the recorded parameters, keeping the seed). The preview sends the line again with each edit (out of band),
+so it follows the form and marks edits not yet saved; the "Resulting Market" panel repeats it in one line. The preset
+choice starts on the simulation's preset, the simulations list names each one's preset, and a run's summary says
+which preset its parameters were based on and what was changed (the saved examples too). Simulations from before
+have no record; when their parameters equal a built-in preset (the seed aside) they are shown as that preset. The
+comparison page's list of differing parameters now comes from the same function (`origins.param_differences`).
+
+**2026-12-06: applicant groups explained, with templates and a results tab.** The groups' table on the parameter
+page was five rows of names and numbers with nothing to say what a group is or does, and no page showed a group's
+results beyond one match rate on the match tab. Above the table a short text now says what groups are for and what
+each setting does (programs never see a group; a group differs only by its share, strength, applications and
+signals); below it, "What these groups give" says each group's settings in words (its size, where its middle
+applicant stands, how many applications and signals it sends, and why a setting has no effect), following the table
+as it is edited (`previews.group_lines`, sent again out of band with the preview). A group template replaces only the
+groups, after a confirmation (`presets.GROUP_TEMPLATES`: the NRMP-like applicant types, one group, signal users and
+non-users, few and many applications, advised applicants, a strength gap, a wide spread); each says the question it
+studies, and the guide lists them. Two new warnings: a group's signals without signal tiers, and a group's
+applications with the strategy to apply to all. A new run tab, **Applicant groups** (`nrmps/groups.py`,
+`run_views.groups_page`, also on the saved examples), follows each group through every stage from the stored
+decisions: key numbers (highest and lowest match rate, the gap), a chart of matched, not matched and no list per
+group, a chart of applications, signals, interviews and programs ranked per applicant, a table of every stage with
+the match rate of applicants with a list (as NRMP reports count it), first choice, mean choice and program quality,
+and what each group was set to; groups under 30 applicants are flagged as mostly chance. Its numbers equal the
+engine's `outcomes.by_group`. Each group links to the applicants list, filtered by that group. The guide's model
+page gains "Applicant groups" (settings, groups to study, what groups cannot represent: group-specific preferences,
+couples, geography, visas; and a comparison with the 2026 Match figures, cited). The engine is unchanged.
+
+**2026-12-06: the applicants and programs lists can be searched, filtered, summarised and shaded.** The two lists
+showed a page of rows with a sort and nothing else. They now have (`nrmps/tables.py`, the templates
+`runs/_table_*.html` and `runs/_applicants_rows.html` / `_programs_rows.html`):
+
+- *Search by name*: case-insensitive, a part of the name is enough.
+- *Filter by column* (folded in a `details` box, open when a column filter is in force, so a phone shows one line):
+  a from–to range for every number column, attribute and weight (either end may stay empty; the placeholders show
+  the column's smallest and largest value); choices for the group or tier, the outcome (matched, unmatched, no
+  list) and whether a program filled; "name contains" for the first choice and the program matched to. Rows must
+  pass every filter. Each filter in force is a chip that removes it; a value that cannot be read is named in a
+  warning and left out rather than failing the page. A badge on the box counts the column filters.
+- *Column statistics*: min, mean and max of every number column, attribute and weight, and the count of each choice,
+  over the rows that pass the filters (every page, not only the one shown), with the mean of all rows beside it while
+  a filter is in force. The page says "n of N applicants match the filters" (a live region).
+- *Shade values*: a switch (also in the Display settings menu, remembered per browser like the theme) shades each
+  number cell in five steps of one hue (`--viz-seq-3` mixed into the table's background: 10 to 58%), scaled from the
+  column's smallest to its largest value over the filtered rows; a legend shows the steps. Each column has its own
+  scale, the numbers stay in the cells (colour is never the only carrier), the steps keep a text contrast of at
+  least 7:1 in light and 5:1 in dark. Off by default: with a dozen columns on a dozen scales, colour on every cell
+  competes with the numbers and invites comparisons across columns that mean nothing; one click turns it on, and it
+  stays on. Ranks and counts that are not "more is more" (choice matched, positions filled) are not shaded.
+
+The filters, the search, the sort and the page size are a plain GET form, so the state is in the address (shareable;
+empty and default fields are left out) and everything works without JavaScript. With it, HTMX fetches the rows as
+you type (debounced) or choose, swaps the count, chips and statistics out of band so the form keeps its focus, and
+pushes one history entry per change (typing replaces the entry instead of adding one per letter); sort headers and
+page links fetch only the rows. Back re-renders the whole block from the server (`hx-history="false"`), so the form
+always matches the rows. The work is numpy over the run's arrays (`RunData`, whose totals are now computed once per
+request): with 60,000 applicants (production settings, median of 7) the page takes 87 ms, a search with a range and
+a group 91 ms, 500 rows sorted by name 155 ms, and the worst case found (a one-letter search, 500 rows) 206 ms. The
+saved examples get all of it, read-only, without the database (a test asserts no query), with their 100-row limit
+and `noindex`. Every control and the statistics columns have help entries, and the guide's results page describes
+them. Tests: `nrmps/tests/test_tables.py` (parsing and bad input, ranges with missing values, choices, search, sort
+ties, statistics against numpy with hypothesis, shading, chips, the HTMX response, the examples) and the browser
+tests in `nrmps/tests/e2e/test_tables.py` (typing, filters, Back and Forward, sorting and paging without a reload,
+the switch remembered, a phone screen, axe in light and dark with shading on, a visitor on an example).
+
 **Worth a decision:** the NRMP-like market is the simulator's default, not a calibration: its match rate is 92.2%
 of applicants with a rank order list. If the public example should resemble the published figures of the Main
 Residency Match, a calibrated preset would come first (it was discussed and is not started).

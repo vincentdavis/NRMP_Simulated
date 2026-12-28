@@ -1,0 +1,20 @@
+{% comment %}
+  The group templates (nrmps.presets.GROUP_TEMPLATES) in the guide's section on applicant groups: the question each
+  answers, its groups and what to set or watch.
+{% endcomment %}
+<div class="table-scroll my-4" tabindex="0" role="region" aria-label="Group templates">
+  <table class="table table-sm">
+    <thead>
+      <tr><th scope="col">Template</th><th scope="col">Question</th><th scope="col">Groups</th></tr>
+    </thead>
+    <tbody>
+      {% for template in templates %}
+        <tr>
+          <th scope="row" class="align-top">{{ template.title }}</th>
+          <td class="align-top">{{ template.question }} <span class="text-base-content/70">{{ template.description }}</span></td>
+          <td class="align-top">{{ template.summary }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

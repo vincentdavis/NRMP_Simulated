@@ -30,6 +30,63 @@ $$x_{ik} = \rho_k\, \text{std}(a)_i + \sqrt{1-\rho_k^2}\; e_{ik}$$
 
 The attribute program_size is the program's number of positions (on a log scale).
 
+## Applicant groups
+
+Groups are the kinds of applicant a study compares: US MD seniors and international graduates, say, or applicants
+who signal and applicants who do not. Neither programs nor other applicants ever see a group itself, so a group
+differs from the others only through its settings:
+
+Share
+: Its part of all applicants (the shares add up to 1).
+
+Strength mean and SD
+: The distribution of its applicants' latent strength, $a_i = \mu_g + \sigma_g z_i$ above. Strength is what programs
+  value in an applicant: the applicant attributes follow it, the programs' common view of the applicant is built
+  from it and the attributes, and with it their invitations and rank order lists. It also sets where applicants think
+  they stand, which decides what counts as a reach or a safety program for them. Only the differences between the
+  groups' means matter.
+
+Applications (mean)
+: How many programs its applicants apply to on average; blank uses the overall mean.
+
+Signals
+: The most signals its applicants send, filling the signal tiers in order; blank sends them all. Without signal
+  tiers nobody signals, whatever the groups say.
+
+Everything else is the same for every group: preferences over programs, the noise in what each side sees, the
+application strategy, the interview limit and the rank order list rules. After a run, its **Applicant groups** tab
+follows each group through every stage.
+
+### Groups to study
+
+On the simulation page, **Start from a group template**, under the groups' table, replaces the groups with one of
+these and keeps every other parameter:
+
+[[group_templates]]
+
+Other comparisons fit the same settings. First-generation, under-represented or other demographic groups can be
+compared through a difference in strength, applications or signals; the model cannot tell a real difference in
+strength from a biased judgement of it, because programs see a group only through strength. Applicants from new
+schools or non-traditional paths can be a group with a wider strength SD.
+
+### What groups cannot represent
+
+- **Couples**, who match together with joint rank order lists: not modelled yet.
+- **Home-region or school-affiliation effects**: model {{model_version}} has no geography or affiliation term. A
+  group's higher strength helps it at every program, not only at its home programs.
+- **Programs that screen out a group** (visa sponsorship, policies on international graduates): programs never see
+  the group.
+- **Anything else per group**: how noisily programs see it (that grows with lower strength, not with the group), its
+  application strategy, its interview limit or its rank order list rules are the same for everyone.
+
+### Comparing with the real Match
+
+In the 2026 Main Residency Match, 93.5% of the 20,934 active US MD seniors matched to a first-year (PGY-1) position,
+93.2% of the 8,503 US DO seniors, 70.0% of the 4,210 US citizen international medical graduates and 56.4% of the
+11,944 non-US citizen international medical graduates (NRMP, *2026 Main Residency Match By the Numbers*). The
+default groups have shares like these and judge international graduates weaker on average, but they are not fitted
+to these rates: a run's match rates by group are a check of the market, not a forecast.
+
 ## Preferences
 
 Everyone weighs the other side's attributes. You set the average weights; each agent's weights are drawn around

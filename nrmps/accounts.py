@@ -95,6 +95,7 @@ def export_user_data(user: User):
                 "public": sim.public,
                 "created_at": sim.created_at.isoformat(),
                 "params": sim.params,
+                "origin": sim.origin,
             }
             zf.writestr(f"{folder}/simulation.json", json.dumps(info, indent=2))
             for upload in sim.uploads.all():
@@ -108,6 +109,7 @@ def export_user_data(user: User):
                     "created_at": run.created_at.isoformat(),
                     "seed": run.seed,
                     "params": run.params,
+                    "origin": run.origin,
                     "population_source": run.population_source,
                     "stamps": run.stamps(),
                     "duration_ms": run.duration_ms,

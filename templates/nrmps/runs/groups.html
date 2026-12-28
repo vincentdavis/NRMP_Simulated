@@ -1,0 +1,101 @@
+{% extends "nrmps/runs/_layout.html" %}
+{% load humanize format_tags help_tags chart_tags run_tags %}
+{% comment %}
+  Outcomes by applicant group (nrmps.groups, run_views.groups_page): key numbers, who matched in each group, each
+  group's path through the stages, every stage by group in a table, and what each group was set to.
+  Context: stats, rows (one per group), total (all applicants), signals (any were sent), group_settings (name ->
+  the settings in words; empty for uploaded applicants), charts (group_outcomes, group_funnel).
+{% endcomment %}
+{% block run_content %}
+  {% include "nrmps/runs/_stats.html" with items=stats %}
+
+  <section class="card bg-base-100 shadow-xl mb-6" aria-labelledby="group-charts-title">
+    <div class="card-body">
+      <h2 id="group-charts-title" class="card-title">How each group fared</h2>
+      <p class="text-sm text-base-content/70 max-w-4xl">
+        Applicant groups are the kinds of applicant the simulation compares. A group differs from the others only
+        through its settings: its share of the applicants, its strength, and how many applications and signals its
+        applicants send. Programs never see the group itself, so a gap between groups comes from those settings and
+        from chance. The <a class="link" href="{% help_url 'model#applicant-groups' %}">guide</a> explains what
+        groups can and cannot represent.
+      </p>
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        {% if charts.group_outcomes %}
+          {% chart_figure charts.group_outcomes "group_outcomes" "shares" height="h-72" x_label="Applicant group" y_label="Applicants" %}
+        {% endif %}
+        {% if charts.group_funnel %}
+          {% chart_figure charts.group_funnel "group_funnel" "grouped" height="h-72" x_label="Applicant group" y_label="Per applicant" %}
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="card bg-base-100 shadow-xl mb-6" aria-labelledby="group-table-title">
+    <div class="card-body">
+      <h2 id="group-table-title" class="card-title">Every stage by group</h2>
+      <p class="text-sm text-base-content/70 max-w-4xl">
+        Applications, signals, invitations, interviews and programs ranked are per applicant of the group. The match
+        rate is of the applicants with a rank order list, as NRMP reports count it; the first choice, the mean choice
+        and the program quality are of those who matched. Open a group for the list of its applicants.
+      </p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Every stage by applicant group">
+        <table class="table table-sm table-pin-col-1">
+          <thead>
+            <tr>
+              <th scope="col">Group {% help_icon "column" "groups.name" %}</th>
+              <th scope="col" class="text-right">Applicants {% help_icon "column" "groups.applicants" %}</th>
+              <th scope="col" class="text-right">Strength {% help_icon "column" "groups.strength" %}</th>
+              <th scope="col" class="text-right">Applications {% help_icon "column" "groups.applications" %}</th>
+              {% if signals %}<th scope="col" class="text-right">Signals {% help_icon "column" "groups.signals" %}</th>{% endif %}
+              <th scope="col" class="text-right">Invitations {% help_icon "column" "groups.invitations" %}</th>
+              <th scope="col" class="text-right">Interviews {% help_icon "column" "groups.interviews" %}</th>
+              <th scope="col" class="text-right">No interview {% help_icon "column" "groups.no_interview" %}</th>
+              <th scope="col" class="text-right">Programs ranked {% help_icon "column" "groups.ranked" %}</th>
+              <th scope="col" class="text-right">With a list {% help_icon "column" "groups.certified" %}</th>
+              <th scope="col" class="text-right">Match rate {% help_icon "column" "groups.match_rate" %}</th>
+              <th scope="col" class="text-right">Unmatched {% help_icon "column" "groups.unmatched" %}</th>
+              <th scope="col" class="text-right">First choice {% help_icon "column" "groups.first_choice" %}</th>
+              <th scope="col" class="text-right">Mean choice matched {% help_icon "column" "groups.mean_rank" %}</th>
+              <th scope="col" class="text-right">Program quality {% help_icon "column" "groups.matched_quality" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <th scope="row" class="font-normal whitespace-nowrap"><a class="link" href="{% run_url 'applicants' %}?group={{ row.name|urlencode }}">{{ row.name }}</a></th>
+                {% include "nrmps/runs/_group_cells.html" %}
+              </tr>
+            {% empty %}
+              <tr><td colspan="15">No applicant groups.</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" class="whitespace-nowrap">{{ total.name }}</th>
+              {% include "nrmps/runs/_group_cells.html" with row=total %}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  {% if group_settings %}
+    <section class="card bg-base-100 shadow-xl mb-6" aria-labelledby="group-settings-title">
+      <div class="card-body">
+        <h2 id="group-settings-title" class="card-title">What each group was set to</h2>
+        <dl class="space-y-2 text-sm max-w-4xl">
+          {% for name, settings in group_settings.items %}
+            <div><dt class="font-semibold">{{ name }}</dt><dd class="text-base-content/80">{{ settings }}</dd></div>
+          {% endfor %}
+        </dl>
+        {% if not example %}
+          <p class="text-sm text-base-content/70">
+            To compare other groups, change them on the <a class="link" href="{% url 'nrmps:simulation_manage' pk=simulation.pk %}#list-applicants__groups">simulation page</a>,
+            or start from a group template there, and run again.
+          </p>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

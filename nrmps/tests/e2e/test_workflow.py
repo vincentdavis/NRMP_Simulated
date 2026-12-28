@@ -181,6 +181,62 @@ def test_a_preset_can_be_applied_after_confirming(logged_in_page, live, simulati
     assert Simulation.objects.get(pk=simulation.pk).get_params().market.n_applicants == 60
 
 
+def test_a_group_template_replaces_the_groups_and_the_summary_follows_edits(logged_in_page, live, simulation):
+    """The groups' table explains itself, a template fills it after confirming, and the summary follows the table."""
+    page = logged_in_page
+    page.goto(f"{live}/simulations/{simulation.pk}/")
+    editor = page.locator("#list-applicants__groups")
+    editor.scroll_into_view_if_needed()
+    expect(editor).to_contain_text("Programs never see a group itself")
+    summary = page.locator("#group-summary")
+    expect(summary).to_contain_text("What these groups give")
+    # Choosing a template is not an edit of the parameters.
+    page.get_by_label("Start from a group template").select_option("application_volume")
+    expect(page.locator("[data-dirty-indicator]")).to_be_hidden()
+    page.get_by_role("button", name="Use template", exact=True).click()
+    _confirm(page)
+    expect(page.locator("#toasts")).to_contain_text("The applicant groups now come from the template")
+    groups = Simulation.objects.get(pk=simulation.pk).get_params().applicants.groups
+    assert [(g.name, g.applications_mean) for g in groups] == [("apps_15", 15), ("apps_60", 60)]
+    summary = page.locator("#group-summary")
+    expect(summary).to_contain_text("apps_15")
+    expect(summary).to_contain_text("Applications: 15 on average")
+    # The summary follows the table as it is edited, before it is saved.
+    page.locator("#list-applicants__groups").get_by_label("Applications (mean), row 1").fill("20")
+    expect(page.locator("#group-summary")).to_contain_text("Applications: 20 on average")
+    expect(page.locator("[data-dirty-indicator]")).to_be_visible()
+
+
+def test_the_page_keeps_showing_the_preset_and_what_was_changed(logged_in_page, live, simulation):
+    """The line under the Parameters heading names the preset, follows edits live and can reset them."""
+    from axe_playwright_python.sync_playwright import Axe
+
+    page = logged_in_page
+    page.goto(f"{live}/simulations/{simulation.pk}/")
+    page.get_by_text("Presets and parameter files").click()
+    page.get_by_label("Start again from a preset").select_option("perfect_information")
+    page.get_by_role("button", name="Apply preset", exact=True).click()
+    _confirm(page)
+    origin = page.locator("#params-origin")
+    expect(origin).to_contain_text("Perfect information")
+    expect(origin).to_contain_text("unchanged")
+    expect(page.get_by_label("Start again from a preset")).to_have_value("perfect_information")
+
+    page.locator("#id_market__n_applicants").fill("900")
+    expect(origin).to_contain_text("1 change")
+    expect(origin).to_contain_text("1000 → 900")
+    expect(origin).to_contain_text("not saved")
+    expect(page.locator("#params-preview")).to_contain_text("Preset: Perfect information, 1 change")
+    serious = [v["id"] for v in Axe().run(page).response["violations"] if v["impact"] in {"serious", "critical"}]
+    assert serious == []
+
+    origin.get_by_role("button", name="Reset to the preset", exact=True).click()
+    _confirm(page)
+    expect(page.locator("#toasts")).to_contain_text("Reset the parameters to the preset “Perfect information”")
+    expect(page.locator("#params-origin")).to_contain_text("unchanged")
+    assert Simulation.objects.get(pk=simulation.pk).get_params().market.n_applicants == 1000
+
+
 def test_help_popovers_and_the_help_panel_work_by_keyboard(logged_in_page, live, simulation, finished_run):
     """Plan step 4.3: "?" opens its popover (Escape closes it), and Help opens the page's panel."""
     from axe_playwright_python.sync_playwright import Axe

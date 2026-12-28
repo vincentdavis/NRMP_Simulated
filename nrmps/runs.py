@@ -166,6 +166,7 @@ def start_run(simulation: Simulation, user: Any = None, *, notify: bool = False)
                 params_hash=params.params_hash(),
                 seed=seed,
                 seed_was_drawn=False,
+                origin=simulation.origin or {},
                 population_source=labels,
                 population_digest=population_digest(population),
                 fingerprints=prints,
@@ -499,8 +500,8 @@ class RunData:
         stages = artifact(RunArtifact.Kind.STAGES)
         self.stages: StageRecord | None = stages_from_npz(stages) if stages is not None else None
 
-    def applicant_totals(self) -> dict[str, NDArray[Any]] | None:
-        """Return per applicant: applications, signals, interviews, list length, matched program and its rank."""
+    @cached_property
+    def _applicant_totals(self) -> dict[str, NDArray[Any]] | None:
         record = self.stages
         if record is None:
             return None
@@ -514,8 +515,8 @@ class RunData:
             "match_rank": record.match_applicant_rank.astype(np.int64),
         }
 
-    def program_totals(self) -> dict[str, NDArray[Any]] | None:
-        """Return per program: applications and signals received, invitations, interviews, list length and filled."""
+    @cached_property
+    def _program_totals(self) -> dict[str, NDArray[Any]] | None:
         record = self.stages
         if record is None:
             return None
@@ -528,6 +529,20 @@ class RunData:
             "list_length": np.bincount(record.j[record.program_rank > 0], minlength=m),
             "filled": record.filled.astype(np.int64),
         }
+
+    def applicant_totals(self) -> dict[str, NDArray[Any]] | None:
+        """Return per applicant: applications, signals, interviews, list length, matched program and its rank.
+
+        Computed once per RunData (a page asks for them more than once; a saved example keeps them).
+        """
+        return self._applicant_totals
+
+    def program_totals(self) -> dict[str, NDArray[Any]] | None:
+        """Return per program: applications and signals received, invitations, interviews, list length and filled.
+
+        Computed once per RunData, as applicant_totals.
+        """
+        return self._program_totals
 
     def stage_rows(self, agent: int, *, applicant: bool) -> StageRows | None:
         """Return one agent's stage outcomes for every target (applications, or applications received)."""

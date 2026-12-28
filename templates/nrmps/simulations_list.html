@@ -30,6 +30,7 @@
           <tr class="row-hover">
             <td>
               <a href="{% url 'nrmps:simulation_manage' pk=row.sim.pk %}" class="link link-hover font-medium">{{ row.sim.name }}</a>
+              {% if row.origin %}<div class="text-xs text-base-content/70">{% include "nrmps/components/origin_line.html" with origin=row.origin %}</div>{% endif %}
             </td>
             <td class="text-right tabular-nums whitespace-nowrap">{% if row.market %}{{ row.market.0|intcomma }} × {{ row.market.1|intcomma }}{% else %}-{% endif %}</td>
             <td><span class="badge badge-sm {{ row.state.1 }} whitespace-nowrap">{{ row.state.0 }}</span></td>

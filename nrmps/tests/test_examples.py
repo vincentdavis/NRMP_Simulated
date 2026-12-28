@@ -21,7 +21,7 @@ from nrmps.views import DEMO_PRESETS
 pytestmark = pytest.mark.django_db
 
 SLUGS = list(EXAMPLES)
-TABS = ("detail", "population", "pre_interview", "applications", "match", "applicants", "programs")
+TABS = ("detail", "population", "pre_interview", "applications", "match", "groups", "applicants", "programs")
 SMALL, LARGE = "small-classroom-market", "nrmp-like-market"
 
 

@@ -1,0 +1,16 @@
+{% load humanize format_tags %}
+{% comment %}The cells of one row of the groups table after its name (nrmps/runs/groups.html). Context: row, signals.{% endcomment %}
+<td class="text-right tabular-nums">{{ row.applicants|intcomma }} <span class="block text-xs text-base-content/70">{{ row.share|percent }}</span></td>
+<td class="text-right tabular-nums">{{ row.strength|floatformat:2|default:"-" }}</td>
+<td class="text-right tabular-nums">{{ row.applications|floatformat:1|default:"-" }}</td>
+{% if signals %}<td class="text-right tabular-nums">{{ row.signals|floatformat:1|default:"-" }}</td>{% endif %}
+<td class="text-right tabular-nums">{{ row.invitations|floatformat:1|default:"-" }}</td>
+<td class="text-right tabular-nums">{{ row.interviews|floatformat:1|default:"-" }}</td>
+<td class="text-right tabular-nums">{{ row.no_interview_share|percent }} <span class="block text-xs text-base-content/70">{{ row.no_interview|intcomma }}</span></td>
+<td class="text-right tabular-nums">{{ row.ranked|floatformat:1|default:"-" }}</td>
+<td class="text-right tabular-nums">{{ row.certified|intcomma }}</td>
+<td class="text-right tabular-nums">{{ row.match_rate|percent }} <span class="block text-xs text-base-content/70">{{ row.matched_share|percent }} of all</span></td>
+<td class="text-right tabular-nums">{{ row.unmatched|intcomma }}</td>
+<td class="text-right tabular-nums">{{ row.first_choice_share|percent }}</td>
+<td class="text-right tabular-nums">{{ row.mean_matched_rank|floatformat:2|default:"-" }}</td>
+<td class="text-right tabular-nums">{{ row.matched_quality|floatformat:0|default:"-" }}</td>

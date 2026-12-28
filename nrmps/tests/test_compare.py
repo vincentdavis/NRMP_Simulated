@@ -173,7 +173,14 @@ def test_the_key_numbers_are_each_run_s_own(finished_run, noisier_run):
 
 def test_only_the_parameters_that_differ_are_listed(finished_run, noisier_run):
     assert parameter_differences(finished_run, noisier_run) == [
-        {"section": "Information", "title": "Program pre-interview noise", "a": "0.5", "b": "2.5"}
+        {
+            "path": "info.program_pre_noise_sd",
+            "section": "Information",
+            "title": "Program pre-interview noise",
+            "a": "0.5",
+            "b": "2.5",
+            "anchor": "id_info__program_pre_noise_sd",
+        }
     ]
 
 

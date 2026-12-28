@@ -10,6 +10,11 @@ Agreement ($\rho$)
 : The average correlation between two agents' true utilities for the other side. 1: everyone ranks the other side the
   same way; 0: preferences are purely personal.
 
+Applicant group
+: A kind of applicant a study compares, such as US MD seniors or applicants who signal. A group has its share of the
+  applicants, its strength distribution and, optionally, its own number of applications and signals; programs never
+  see the group itself.
+
 Applicants per position
 : Applicants divided by positions: how tight the market is. It follows from the Applicants and Positions you set;
   the NRMP's 2026 Main Match had about 1.08 overall, and from 0.85 (Family Medicine) to 1.83 (Dermatology) by

@@ -199,9 +199,16 @@ def _chart_catalog() -> str:
     return render_to_string("nrmps/help/_chart_catalog.html", {"places": chart_catalog()})
 
 
+def _group_templates() -> str:
+    from .presets import GROUP_TEMPLATES
+
+    return render_to_string("nrmps/help/_group_templates.html", {"templates": GROUP_TEMPLATES.values()})
+
+
 BLOCKS: dict[str, Callable[[], str]] = {
     "param_reference": _param_reference,
     "chart_catalog": _chart_catalog,
+    "group_templates": _group_templates,
     "worked_example": _worked_example,
 }
 

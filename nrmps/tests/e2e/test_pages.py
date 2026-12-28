@@ -28,12 +28,14 @@ PUBLIC = [
     "/examples/small-classroom-market/before-interviews/",
     "/examples/small-classroom-market/applications/",
     "/examples/small-classroom-market/match/",
+    "/examples/small-classroom-market/groups/",
     "/examples/small-classroom-market/applicants/",
     "/examples/small-classroom-market/programs/",
     "/examples/small-classroom-market/applicants/1/",
     "/examples/small-classroom-market/programs/1/?view=pre",
     "/examples/nrmp-like-market/",
     "/examples/nrmp-like-market/match/",
+    "/examples/nrmp-like-market/groups/",
     "/examples/nrmp-like-market/applicants/",
 ]
 PRIVATE = [
@@ -46,6 +48,7 @@ PRIVATE = [
     "/simulations/{pk}/runs/1/before-interviews/",
     "/simulations/{pk}/runs/1/applications/",
     "/simulations/{pk}/runs/1/match/",
+    "/simulations/{pk}/runs/1/groups/",
     "/simulations/{pk}/runs/1/applicants/",
     "/simulations/{pk}/runs/1/programs/",
     "/simulations/{pk}/runs/1/applicants/1/",
@@ -118,7 +121,8 @@ def _draw_every_chart(page, count: int) -> None:
 
 
 @pytest.mark.parametrize(
-    ("tab", "count"), [("", 1), ("population/", 3), ("before-interviews/", 6), ("applications/", 3), ("match/", 5)]
+    ("tab", "count"),
+    [("", 1), ("population/", 3), ("before-interviews/", 6), ("applications/", 3), ("match/", 5), ("groups/", 2)],
 )
 def test_the_run_tabs_draw_every_chart_without_script_errors(logged_in_page, live, worked_simulation, tab, count):
     """ECharts draws each chart as it comes into view (plan steps 3.8, 5.1), and again after the theme changes."""
@@ -224,6 +228,7 @@ def test_new_simulation_page_has_no_serious_accessibility_violations(logged_in_p
         "/simulations/{pk}/runs/1/before-interviews/",
         "/simulations/{pk}/runs/1/applications/",
         "/simulations/{pk}/runs/1/match/",
+        "/simulations/{pk}/runs/1/groups/",
         "/simulations/{pk}/runs/1/applicants/1/",
     ],
 )
