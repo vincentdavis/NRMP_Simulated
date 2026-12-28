@@ -5,8 +5,9 @@ import re
 import pytest
 from django.urls import reverse
 
-from nrmps.models import Simulation
+from nrmps.models import Simulation, SimulationRun
 from nrmps.presets import preset_params
+from nrmps.runs import start_run
 
 from .conftest import PASSWORD
 
@@ -160,3 +161,16 @@ def test_an_empty_list_offers_the_demo(auth_client):
     body = auth_client.get(reverse("nrmps:simulation_list")).content.decode()
     assert "No simulations yet" in body
     assert f'action="{reverse("nrmps:demo")}"' in body
+
+
+def test_a_match_rate_is_shown_with_the_run_it_comes_from(auth_client, finished_run, simulation, user):
+    """A later run that failed has no match rate: the one shown is the earlier run's, and says so."""
+    failed = start_run(simulation, user)
+    SimulationRun.objects.filter(pk=failed.pk).update(status="failed")
+    rate = f"{finished_run.metrics['outcomes']['match']['match_rate'] * 100:.1f}%"
+    home = auth_client.get(reverse("nrmps:index")).content.decode()
+    assert f"Run 1: match rate {rate}" in home
+    assert "Run 2: match rate" not in home
+    assert re.search(r"Run 2\s+<span[^>]*>Failed</span>", home)
+    listed = auth_client.get(reverse("nrmps:simulation_list")).content.decode()
+    assert re.search(rf"{re.escape(rate)}<div[^>]*>from run 1</div>", listed)

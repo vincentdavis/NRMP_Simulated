@@ -4,6 +4,7 @@ import itertools
 
 import numpy as np
 import pytest
+from django.urls import reverse
 
 from nrmps.engine import ENGINE_VERSION, MODEL_VERSION
 from nrmps.engine.persistence import population_digest, population_from_npz
@@ -190,3 +191,31 @@ def test_seed_demo_creates_a_user_a_simulation_and_a_run(monkeypatch):
     assert "Created “Demo market”" in out.getvalue()
     call_command("seed_demo", "--username", "demo", "--name", "Second", stdout=io.StringIO())
     assert Simulation.objects.filter(owner=user).count() == 2
+
+
+def test_every_tab_works_with_names_that_are_dictionary_methods(auth_client, simulation, user):
+    """`{% for name, group in groups.items %}` found the group called "items" instead of the pairs."""
+    names = ("items", "keys", "values")
+    data = simulation.get_params().to_json_data()
+    data["applicants"]["groups"] = [{"name": name, "share": 1 / 3} for name in names]
+    data["programs"]["tiers"] = [{"name": name, "share": 1 / 3} for name in names]
+    data["applicants"]["attributes"] = [
+        {"key": name, "corr_with_strength": 0.5, "program_weight_prior": 1} for name in names
+    ]
+    data["programs"]["attributes"] = [
+        {"key": name, "corr_with_quality": 0.5, "applicant_weight_prior": 1} for name in names
+    ]
+    simulation.set_params(load_params(data))
+    simulation.save()
+    run = run_now(simulation, user)
+    assert run.status == "succeeded", run.error
+    keys = {"pk": simulation.pk, "number": run.number}
+    for tab in ("detail", "population", "pre_interview", "applications", "match", "groups", "applicants", "programs"):
+        assert auth_client.get(reverse(f"nrmps:run_{tab}", kwargs=keys)).status_code == 200, tab
+    body = auth_client.get(reverse("nrmps:run_population", kwargs=keys)).content.decode()
+    for name in names:
+        assert body.count(f'<th scope="row" class="font-normal">{name}</th>') == 4  # group, tier, both attributes
+    for side in ("applicant", "program"):
+        url = reverse(f"nrmps:run_{side}", kwargs=keys | {"index": 1})
+        assert auth_client.get(url, {"items": "1", "page_size": "50"}).status_code == 200  # the query has names too
+    assert auth_client.get(reverse("nrmps:run_applications", kwargs=keys), {"items": "1"}).status_code == 200

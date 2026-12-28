@@ -98,6 +98,17 @@ Once HTTPS is confirmed everywhere, raise `SECURE_HSTS_SECONDS` to `31536000`. S
 purpose, so their deploy-check warnings (`security.W005`, `security.W021`) are silenced in the settings; CI runs
 `manage.py check --deploy --fail-level WARNING`, so any other warning fails the build.
 
+**The visitor's address.** Sign-in lockouts and the per-address rate limits need the visitor's own IP address. On
+Railway the app reads it from `X-Real-IP` (`CLIENT_IP_HEADER`, set by default there): Railway's edge sets that header
+itself on every request from the internet and, when the request comes from Cloudflare, puts Cloudflare's visitor in
+it. Do not use a hop count instead: Railway replaces `X-Forwarded-For` and does not promise how many entries it has,
+and do not read `CF-Connecting-IP`, which anyone who connects to Railway directly can forge. This comes from
+[Railway's answers](https://station.railway.com/questions/need-authoritative-client-ip-proxy-tru-090eac86) (October
+2026), not from its reference documentation, so check it after a change of the proxies: `/ops/` shows staff their
+address as the app sees it, which must be their own public address, not one of
+[Cloudflare's](https://www.cloudflare.com/ips/). Elsewhere, set `CLIENT_IP_HEADER` to a header the proxy always sets,
+or `TRUSTED_PROXY_COUNT` to the number of proxies that append to `X-Forwarded-For`.
+
 **Content Security Policy.** Every response carries a report-only policy (`SECURE_CSP_REPORT_ONLY` in the settings):
 scripts, styles, images and connections from the site itself only, one nonce'd inline script, no frames. Nothing is
 blocked yet; browsers report what the policy would block to `/csp-report/`, and the app logs each distinct violation
@@ -174,7 +185,7 @@ pairs). No worker is needed. Production sets `NRMP_MAX_PAIRS=10000000` with `GUN
 
 `/healthz` reports the queue and, with a worker, how long ago it was last seen (`"worker": "missing"` after two
 minutes without a heartbeat). The health check still returns 200, so a stopped worker never takes the site down;
-runs just stay queued, and the clean-up job marks runs queued or running for over an hour as interrupted. A queued
+runs just stay queued, and the clean-up job marks runs that have been queued, or running, for over an hour as interrupted. A queued
 run's page says how many runs are ahead of it and warns its owner when no worker has been seen for two minutes, when
 the worker stops during the run, or when the run has been queued for longer than `NRMP_QUEUE_WARNING_SECONDS`
 (default 60).
@@ -184,8 +195,9 @@ interrupted runs as failed, keeps the newest `NRMP_RUNS_KEPT` (50) runs per simu
 counters, worker heartbeats and task records. Run it by hand the same way.
 
 **Quotas and rate limits** (per account; staff are exempt): `NRMP_MAX_SIMULATIONS` (50), `NRMP_MAX_PRESETS` (50, saved presets), `NRMP_RUNS_PER_DAY` (200)
-and `NRMP_PAIRS_PER_DAY` (200,000,000) in any 24 hours; sign-ups (10 per hour per client address), runs and uploads
-(60 per hour per account) are rate-limited, counted in the database. Once outgoing email works, set
+and `NRMP_PAIRS_PER_DAY` (200,000,000) in any 24 hours; sign-ups and password reset emails (10 per hour
+per client address each), confirmation emails (5 per hour per account), runs and uploads (60 per hour per account) are
+rate-limited, counted in the database. Once outgoing email works, set
 `NRMP_REQUIRE_VERIFIED_EMAIL=True` so that only accounts with a confirmed address can run simulations.
 
 **Operations page.** Staff see `/ops/` (linked from their account page): runs per day, failures, median and 95th

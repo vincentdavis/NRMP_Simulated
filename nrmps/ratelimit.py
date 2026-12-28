@@ -1,5 +1,8 @@
 """Rate limits counted in the database (plan step 2.5; CRIT-6, ENG-5).
 
+They protect the server (runs, uploads, downloads) and other people: everything that sends an email to an address
+someone typed in is limited too, so that the site cannot be used to fill an inbox.
+
 A limit such as "10/h" allows 10 events per key in each fixed window of an hour. Each key and window has one row,
 incremented with an atomic UPDATE, so the count is exact across processes without a shared cache (the project has no
 Redis, decision D5, and Django's database cache does not increment atomically).
@@ -14,13 +17,15 @@ from typing import Any
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import F
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, HttpResponseBase
 from django.shortcuts import render
 
 from .models import RateLimitCounter
 from .security import client_ip
 
 logger = logging.getLogger(__name__)
+
+View = Callable[..., HttpResponseBase]
 
 PERIODS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 MESSAGE = "Too many requests. Please wait a little and try again."
@@ -72,16 +77,16 @@ def over_limit(request: HttpRequest, name: str, *, by: str) -> bool:
     return False
 
 
-def rate_limit(name: str, *, by: str) -> Callable[[Callable[..., HttpResponse]], Callable[..., HttpResponse]]:
+def rate_limit(name: str, *, by: str) -> Callable[[View], View]:
     """Limit a view's POSTs per client address (by="ip") or per account (by="user").
 
     The rate is `settings.NRMP_RATE_LIMITS[name]`. Over the limit the view is not called and the response has
     status 429.
     """
 
-    def decorator(view: Callable[..., HttpResponse]) -> Callable[..., HttpResponse]:
+    def decorator(view: View) -> View:
         @functools.wraps(view)
-        def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
             if request.method == "POST" and over_limit(request, name, by=by):
                 return too_many_requests(request)
             return view(request, *args, **kwargs)

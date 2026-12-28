@@ -13,10 +13,11 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from .accounts import export_user_data, send_verification_email, verify_token
 from .forms import DeleteAccountForm, ProfileForm, SignupForm
-from .ratelimit import rate_limit
+from .ratelimit import over_limit, rate_limit
 
 # Minimum seconds between two confirmation emails requested from the account page.
 RESEND_INTERVAL = 60
+EMAIL_LIMIT_MESSAGE = "Too many confirmation links were sent for your account. Please wait an hour and try again."
 
 
 @login_not_required
@@ -55,14 +56,22 @@ def account(request):
 
 @require_http_methods(["GET", "POST"])
 def account_edit(request):
-    """Edit the full name and email address; a new address must be confirmed again."""
+    """Edit the full name and email address; a new address must be confirmed again.
+
+    A changed address gets a confirmation link, so changes are limited: they could send mail to anyone.
+    """
     user = request.user
     previous_email = user.email
+    status = 200
     if request.method == "POST":
         form = ProfileForm(request.POST, instance=user)
-        if form.is_valid():
+        valid = form.is_valid()
+        email_changed = valid and form.cleaned_data["email"].lower() != previous_email.lower()
+        if email_changed and over_limit(request, "verification_email", by="user"):
+            form.add_error("email", EMAIL_LIMIT_MESSAGE)
+            status = 429
+        elif valid:
             user = form.save(commit=False)
-            email_changed = user.email.lower() != previous_email.lower()
             if email_changed:
                 user.email_verified_at = None
             user.save()
@@ -75,7 +84,7 @@ def account_edit(request):
             return redirect("nrmps:account")
     else:
         form = ProfileForm(instance=user)
-    return render(request, "nrmps/account_edit.html", {"form": form})
+    return render(request, "nrmps/account_edit.html", {"form": form}, status=status)
 
 
 @login_not_required
@@ -94,7 +103,7 @@ def verify_email(request, token: str):
 
 @require_POST
 def resend_verification(request):
-    """Send a new confirmation link, at most once a minute."""
+    """Send a new confirmation link, at most once a minute and a few times an hour."""
     user = request.user
     if not user.email:
         messages.error(request, "Add an email address first.")
@@ -102,6 +111,8 @@ def resend_verification(request):
         messages.info(request, "Your email address is already confirmed.")
     elif time.time() - request.session.get("verification_sent_at", 0) < RESEND_INTERVAL:
         messages.warning(request, "A confirmation link was sent less than a minute ago. Please check your inbox.")
+    elif over_limit(request, "verification_email", by="user"):
+        messages.error(request, EMAIL_LIMIT_MESSAGE)
     else:
         send_verification_email(request, user)
         request.session["verification_sent_at"] = time.time()

@@ -305,3 +305,62 @@ def test_the_demo_button_shows_its_spinner_only_while_the_demo_runs(logged_in_pa
     button.click()
     expect(spinner).to_be_visible()
     expect(page.locator("form[data-busy]")).to_have_attribute("aria-busy", "true")
+
+
+def _stay_on_the_page(page, live, simulation):
+    """Answer the page's form submissions with nothing (204), so the browser stays, as after its back button."""
+    address = f"{live}/simulations/{simulation.pk}/"
+    page.goto(address)
+    page.route(address, lambda route: route.fulfill(status=204))
+
+
+def _come_back(page):
+    """Restore the page as the back button does from the browser's cache (Playwright's Chromium has it turned off)."""
+    page.evaluate('window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true}))')
+
+
+def test_a_confirmed_form_asks_again_after_the_back_button(logged_in_page, live, simulation):
+    page = logged_in_page
+    _stay_on_the_page(page, live, simulation)
+    page.get_by_text("Presets and parameter files").click()
+    apply = page.get_by_role("button", name="Apply preset", exact=True)
+    for preset in ("classroom", "noisy"):
+        page.get_by_label("Start again from a preset").select_option(preset)
+        apply.click()
+        expect(page.get_by_role("dialog")).to_be_visible()
+        with page.expect_request(lambda request: request.method == "POST"):
+            _confirm(page)
+        _come_back(page)
+
+
+def test_unsaved_changes_are_guarded_again_after_the_back_button(logged_in_page, live, simulation):
+    page = logged_in_page
+    _stay_on_the_page(page, live, simulation)
+    page.locator("#id_market__n_applicants").fill("70")
+    leaves = """() => {
+      const event = new Event("beforeunload", {cancelable: true});
+      window.dispatchEvent(event);
+      return !event.defaultPrevented;
+    }"""
+    assert not page.evaluate(leaves)
+    with page.expect_request(lambda request: request.method == "POST"):
+        page.locator("#parameters").get_by_role("button", name="Save", exact=True).click()
+    assert page.evaluate(leaves)  # a submitted form may leave
+    _come_back(page)
+    assert not page.evaluate(leaves)
+
+
+def test_running_after_the_session_ended_goes_to_the_login_page_and_back(logged_in_page, live, simulation):
+    """The login page opens as a page, not inside the Runs panel, and logging in returns to the simulation."""
+    page = logged_in_page
+    address = f"{live}/simulations/{simulation.pk}/"
+    page.goto(address)
+    page.context.clear_cookies(name="sessionid")
+    page.locator("#run").get_by_role("button", name="Run", exact=False).first.click()
+    page.wait_for_url(re.compile(r"/login/\?next="))
+    expect(page.locator("#toasts")).to_contain_text("You are not logged in, so that was not done.")
+    page.fill("#id_username", "alice")
+    page.fill("#id_password", PASSWORD)
+    page.get_by_role("button", name="Log in", exact=True).click()
+    page.wait_for_url(address)
+    assert not simulation.runs.exists()

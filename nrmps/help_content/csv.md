@@ -22,8 +22,12 @@ The rules:
 - The first row names the columns. The attribute columns are the attributes in your parameters, so the simulation
   page lists the exact columns for your settings.
 - `strength`, `quality` and the attributes are on the z-scale (0 = average). `capacity` is a whole number of
-  positions (1 or more); program_size is computed from it, so it is not a column.
-- `group` and `tier` are optional names made of lowercase letters, digits and underscores.
+  positions (1 or more; at most {{max_positions}} in the whole file); program_size is computed from it, so it is not
+  a column.
+- `group` and `tier` are optional names made of lowercase letters, digits and underscores. A file may use up to
+  {{max_upload_labels}} different ones.
+- An attribute named like one of the other columns gets a prefix: an applicant attribute called `strength` is in the
+  column `attribute:strength`.
 - The `weight:…` columns are optional; give all of them or none. Each row's weights are rescaled to add up to 1.
   Without them the model draws the weights when the run starts.
 - Names must be unique within a file. Files may be up to {{max_upload_mb}} MB and {{max_upload_rows}} rows, in UTF-8

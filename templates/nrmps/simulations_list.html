@@ -42,7 +42,7 @@
                 <span class="text-base-content/70">Not run yet</span>
               {% endif %}
             </td>
-            <td class="text-right tabular-nums">{{ row.match_rate|percent }}</td>
+            <td class="text-right tabular-nums">{{ row.match_rate|percent }}{% if row.match_rate is not None and row.rate_run != row.sim.latest_run_number %}<div class="text-xs text-base-content/70 whitespace-nowrap">from run {{ row.rate_run }}</div>{% endif %}</td>
             <td class="whitespace-nowrap">{{ row.sim.created_at|date:"Y-m-d" }}</td>
             <td class="text-right">
               <div class="flex gap-2 justify-end">

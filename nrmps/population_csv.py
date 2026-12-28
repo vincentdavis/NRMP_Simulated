@@ -8,7 +8,9 @@ One module defines the format for both directions, so a download can always be u
 `strength`, `quality` and the attributes are on the model's z-scale (mean about 0, SD about 1; docs/model_spec.md
 §2). The `program_size` attribute is not a column: it is computed from `capacity`. `group` and `tier` are optional
 names (lowercase letters, digits and underscores). The weight columns are optional as a set: each row's weights are
-rescaled to add up to 1, and without them the model draws the weights (Dirichlet, §4.4) when the run starts.
+rescaled to add up to 1, and without them the model draws the weights (Dirichlet, §4.4) when the run starts. An
+attribute whose name is one of the fixed columns' (an applicant attribute called `strength`, say) has the column
+`attribute:strength`, so that no two columns share a name.
 
 The header row is required, the text must be UTF-8 (a byte-order mark, as Excel writes, is fine), and every row is
 validated before anything is stored, so a bad file changes nothing.
@@ -38,15 +40,23 @@ from .engine.population import (
 )
 from .engine.rng import Stream, replicate_for, stream_generator
 from .exceptions import SimulationError
-from .params import SimulationParams
+from .params import MAX_POSITIONS, SimulationParams
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_UPLOAD_ROWS = 50_000
 MAX_REPORTED_ERRORS = 20
+# Different group or tier names in one file. The parameters allow 10; a file may bring more (states, schools), but a
+# column with a value per person is an ID, not a group.
+MAX_LABELS = 100
 WEIGHT_PREFIX = "weight:"
+ATTRIBUTE_PREFIX = "attribute:"
 DEFAULT_LABEL = {"applicants": "uploaded", "programs": "all"}
 LABEL_COLUMN = {"applicants": "group", "programs": "tier"}
 LATENT_COLUMN = {"applicants": "strength", "programs": "quality"}
+FIXED_COLUMNS = {
+    "applicants": ("name", LABEL_COLUMN["applicants"], LATENT_COLUMN["applicants"]),
+    "programs": ("name", LABEL_COLUMN["programs"], LATENT_COLUMN["programs"], "capacity"),
+}
 SINGULAR = {"applicants": "applicant", "programs": "program"}
 KEY_RE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 # Weights whose row sum is this close to 1 are kept as they are, so a download uploads back bit for bit.
@@ -100,6 +110,11 @@ def attribute_keys(params: SimulationParams, side: str) -> tuple[str, ...]:
     return tuple(a.key for a in params.programs.attributes if a.key != PROGRAM_SIZE)
 
 
+def attribute_column(side: str, key: str) -> str:
+    """Return the column of a side's attribute: its name, prefixed if it is also the name of a fixed column."""
+    return f"{ATTRIBUTE_PREFIX}{key}" if key in FIXED_COLUMNS[side] else key
+
+
 def weight_keys(params: SimulationParams, side: str) -> tuple[str, ...]:
     """Return the keys a side's weights cover: the other side's attributes."""
     if side == "applicants":
@@ -109,13 +124,16 @@ def weight_keys(params: SimulationParams, side: str) -> tuple[str, ...]:
 
 def columns(params: SimulationParams, side: str, *, weights: bool = True) -> list[str]:
     """Return the full header of a side's file for the given parameters."""
-    base = ["name", LABEL_COLUMN[side], LATENT_COLUMN[side]]
-    if side == "programs":
-        base.append("capacity")
-    base.extend(attribute_keys(params, side))
-    if weights:
-        base.extend(f"{WEIGHT_PREFIX}{key}" for key in weight_keys(params, side))
-    return base
+    return header_row(side, attribute_keys(params, side), weight_keys(params, side) if weights else ())
+
+
+def header_row(side: str, attributes: Iterable[str], weights: Iterable[str] = ()) -> list[str]:
+    """Return the header of a side's file with these attributes and weights (program_size is not a column)."""
+    return [
+        *FIXED_COLUMNS[side],
+        *(attribute_column(side, key) for key in attributes),
+        *(f"{WEIGHT_PREFIX}{key}" for key in weights),
+    ]
 
 
 # --- Parsed uploads --------------------------------------------------------------------------------------------------
@@ -206,6 +224,24 @@ def _decode(uploaded: Any) -> str:
     return text
 
 
+def _csv_rows(text: str) -> Iterator[tuple[int, list[str]]]:
+    """Yield each row with the line it starts on; raise PopulationCSVError where the text is not CSV."""
+    reader = csv.reader(io.StringIO(text, newline=""))
+    while True:
+        line = reader.line_num + 1
+        try:
+            row = next(reader)
+        except StopIteration:
+            return
+        except csv.Error as exc:  # an unclosed quotation mark swallows the rows after it, until the field is too long
+            raise _fail(
+                'the row that starts here could not be read as CSV. Check it for a quotation mark (") that is not '
+                "closed.",
+                line,
+            ) from exc
+        yield line, row
+
+
 def _number(text: str, column: str, errors: list[RowError], line: int) -> float | None:
     if not text:
         errors.append(RowError(line, column, "is empty."))
@@ -228,13 +264,8 @@ def _check_header(header: list[str], params: SimulationParams, side: str) -> boo
         raise _fail(f"The column(s) {', '.join(duplicates)} appear more than once.", 1)
     if side == "programs" and PROGRAM_SIZE in header:
         raise _fail("program_size is computed from capacity; remove the program_size column.", 1, PROGRAM_SIZE)
-    required = [
-        "name",
-        LATENT_COLUMN[side],
-        *(["capacity"] if side == "programs" else []),
-        *attribute_keys(params, side),
-    ]
     optional = {LABEL_COLUMN[side]}
+    required = [name for name in columns(params, side, weights=False) if name not in optional]
     weight_columns = [f"{WEIGHT_PREFIX}{key}" for key in weight_keys(params, side)]
     missing = [name for name in required if name not in header]
     if missing:
@@ -265,13 +296,14 @@ def parse_population_csv(uploaded: Any, side: str, params: SimulationParams) -> 
     their line numbers, if the file is too large, has too many rows, or has missing, unknown or invalid values.
     """
     text = _decode(uploaded)
-    reader = csv.reader(io.StringIO(text, newline=""))
-    first = next(reader, None)
+    lines = _csv_rows(text)
+    _line, first = next(lines, (1, []))
     if not first or not any(cell.strip() for cell in first):
         raise _fail("The file is empty.")
     header = [cell.strip() for cell in first]
     has_weights = _check_header(header, params, side)
     keys, wkeys = attribute_keys(params, side), weight_keys(params, side)
+    key_columns = [attribute_column(side, key) for key in keys]
     label_column, latent_column = LABEL_COLUMN[side], LATENT_COLUMN[side]
 
     errors: list[RowError] = []
@@ -282,8 +314,8 @@ def parse_population_csv(uploaded: Any, side: str, params: SimulationParams) -> 
     attributes: list[list[float]] = []
     weights: list[list[float]] = []
     capacity: list[int] = []
-    for count, row in enumerate(reader, start=1):
-        line = reader.line_num
+    distinct: set[str] = set()
+    for count, (line, row) in enumerate(lines, start=1):
         if not any(cell.strip() for cell in row):
             continue  # blank line
         if count > MAX_UPLOAD_ROWS:
@@ -307,13 +339,23 @@ def parse_population_csv(uploaded: Any, side: str, params: SimulationParams) -> 
             row_errors.append(
                 RowError(line, label_column, f"{label!r} is not a valid name (lowercase letters, digits, _).")
             )
+        distinct.add(label)
+        if len(distinct) > MAX_LABELS:
+            raise _fail(
+                f"has more than {MAX_LABELS} different values. A {label_column} is shared by many "
+                f"{side}; put what identifies each one in the name column.",
+                line,
+                label_column,
+            )
         value = _number(cells.get(latent_column, ""), latent_column, row_errors, line)
-        values = [_number(cells.get(key, ""), key, row_errors, line) for key in keys]
+        values = [_number(cells.get(column, ""), column, row_errors, line) for column in key_columns]
         size = None
         if side == "programs":
             raw = _number(cells.get("capacity", ""), "capacity", row_errors, line)
             if raw is not None and (raw != int(raw) or raw < 1):
                 row_errors.append(RowError(line, "capacity", f"{raw:g} is not a whole number of 1 or more."))
+            elif raw is not None and raw > MAX_POSITIONS:
+                row_errors.append(RowError(line, "capacity", f"{raw:,.0f} is more than {MAX_POSITIONS:,} positions."))
             elif raw is not None:
                 size = int(raw)
         row_weights: list[float | None] = []
@@ -344,6 +386,8 @@ def parse_population_csv(uploaded: Any, side: str, params: SimulationParams) -> 
         raise PopulationCSVError(errors=errors[:MAX_REPORTED_ERRORS], total_errors=len(errors))
     if not names:
         raise _fail(f"The file has a header but no {SINGULAR[side]} rows.")
+    if sum(capacity) > MAX_POSITIONS:
+        raise _fail(f"The programs have {sum(capacity):,} positions in all; the most is {MAX_POSITIONS:,}.")
     label_names = tuple(dict.fromkeys(labels))
     return UploadedSide(
         side=side,
@@ -508,22 +552,14 @@ def program_rows(side: ProgramSide) -> Iterator[list[str]]:
 def population_csv_lines(side: ApplicantSide | ProgramSide) -> Iterator[str]:
     """Yield a side as CSV lines in the upload format, header first."""
     if isinstance(side, ApplicantSide):
-        header = ["name", "group", "strength", *side.keys, *(f"{WEIGHT_PREFIX}{k}" for k in side.weight_keys)]
-        return plain_csv_lines(header, applicant_rows(side))
+        return plain_csv_lines(header_row("applicants", side.keys, side.weight_keys), applicant_rows(side))
     keys = [key for key in side.keys if key != PROGRAM_SIZE]
-    header = ["name", "tier", "quality", "capacity", *keys, *(f"{WEIGHT_PREFIX}{k}" for k in side.weight_keys)]
-    return plain_csv_lines(header, program_rows(side))
+    return plain_csv_lines(header_row("programs", keys, side.weight_keys), program_rows(side))
 
 
 def uploaded_csv_lines(upload: UploadedSide) -> Iterator[str]:
     """Yield an upload as CSV lines in the upload format, header first (for the personal data export)."""
-    label = LABEL_COLUMN[upload.side]
-    header = ["name", label, LATENT_COLUMN[upload.side]]
-    if upload.capacity is not None:
-        header.append("capacity")
-    header.extend(upload.keys)
-    if upload.weights is not None:
-        header.extend(f"{WEIGHT_PREFIX}{key}" for key in upload.weight_keys)
+    header = header_row(upload.side, upload.keys, upload.weight_keys if upload.weights is not None else ())
 
     def rows() -> Iterator[list[str]]:
         for row in range(upload.rows):

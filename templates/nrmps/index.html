@@ -86,7 +86,7 @@
           <div class="card-body">
             <h3 class="card-title text-lg"><a class="link link-hover" href="{% url 'nrmps:simulation_manage' pk=item.sim.pk %}">{{ item.sim.name }}</a></h3>
             <p class="text-sm text-base-content/70">
-              {% if item.sim.latest_run_number %}Run {{ item.sim.latest_run_number }}{% if item.match_rate is not None %}: match rate {{ item.match_rate|percent }}{% endif %}{% else %}Not run yet{% endif %}
+              {% if not item.sim.latest_run_number %}Not run yet{% else %}{% if item.match_rate is not None %}Run {{ item.rate_run }}: match rate {{ item.match_rate|percent }}{% endif %}{% if item.match_rate is None or item.rate_run != item.sim.latest_run_number %}<span class="block">Run {{ item.sim.latest_run_number }} {% include "nrmps/components/run_status.html" with status=item.sim.latest_run_status %}</span>{% endif %}{% endif %}
             </p>
           </div>
         </li>

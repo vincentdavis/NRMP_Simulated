@@ -13,11 +13,12 @@ from django.tasks import task_backends
 from django.urls import reverse
 from django.utils import timezone
 
+from nrmps.engine.pipeline import run_pipeline
 from nrmps.management.commands.nrmp_worker import beat
 from nrmps.models import RateLimitCounter, Simulation, SimulationRun, Stage, StageRun, WorkerHeartbeat
 from nrmps.quotas import QuotaError, check_run_quota
 from nrmps.ratelimit import hit, parse_rate
-from nrmps.runs import dispatch_run, run_now, run_wait, start_run
+from nrmps.runs import dispatch_run, interrupt_stale_runs, run_now, run_wait, start_run
 
 from .conftest import PASSWORD
 
@@ -346,6 +347,36 @@ def test_signups_are_limited_per_client_address(client, settings):
     assert "Too many requests" in response.content.decode()
 
 
+def test_password_reset_emails_are_limited_per_client_address(client, user, settings):
+    settings.NRMP_RATE_LIMITS = settings.NRMP_RATE_LIMITS | {"password_reset": "2/h"}
+    url = reverse("nrmps:password_reset")
+    statuses = [client.post(url, {"email": user.email}).status_code for _ in range(4)]
+    assert statuses == [302, 302, 429, 429]
+    assert len(mail.outbox) == 2
+    assert client.get(url).status_code == 200  # the page itself stays open, also signed out
+
+
+def test_confirmation_emails_are_limited_per_account(auth_client, user, settings):
+    """Changing the address sends a link to whatever was typed in, so it cannot be repeated without end."""
+    settings.NRMP_RATE_LIMITS = settings.NRMP_RATE_LIMITS | {"verification_email": "2/h"}
+    url = reverse("nrmps:account_edit")
+    for number in range(2):
+        assert auth_client.post(url, {"full_name": "", "email": f"other{number}@example.com"}).status_code == 302
+    response = auth_client.post(url, {"full_name": "", "email": "other9@example.com"})
+    assert response.status_code == 429
+    assert "Too many confirmation links were sent for your account." in response.content.decode()
+    user.refresh_from_db()
+    assert user.email == "other1@example.com"
+    # Asking for the link again counts too, also in a session that has sent none.
+    session = auth_client.session
+    session.pop("verification_sent_at", None)
+    session.save()
+    auth_client.post(reverse("nrmps:resend_verification"))
+    assert len(mail.outbox) == 2
+    # A change that sends no email is not limited.
+    assert auth_client.post(url, {"full_name": "Alice", "email": "other1@example.com"}).status_code == 302
+
+
 def test_runs_are_limited_per_account(auth_client, simulation, settings):
     settings.NRMP_RATE_LIMITS = settings.NRMP_RATE_LIMITS | {"run": "1/h"}
     assert _start(auth_client, simulation).status_code == 200
@@ -399,6 +430,42 @@ def test_cleanup_interrupts_stale_runs_and_prunes_old_ones(simulation, user, set
     assert sorted(simulation.runs.values_list("number", flat=True)) == [3, 4]
     assert not RateLimitCounter.objects.filter(key="old").exists()
     assert "Interrupted runs marked failed: 1. Old runs deleted: 2." in out.getvalue()
+
+
+def test_a_running_run_is_stale_only_when_it_has_run_for_too_long(simulation, user):
+    """The time it waited in the queue does not count."""
+    now = timezone.now()
+    run = start_run(simulation, user)
+    rows = SimulationRun.objects.filter(pk=run.pk)
+    rows.update(status="running", created_at=now - timedelta(hours=3), started_at=now - timedelta(minutes=2))
+    assert interrupt_stale_runs(timedelta(hours=1)) == 0
+    rows.update(started_at=now - timedelta(hours=2))
+    assert interrupt_stale_runs(timedelta(hours=1)) == 1
+    run.refresh_from_db()
+    assert run.status == "failed"
+
+
+def test_an_interrupted_run_that_finishes_after_all_stays_interrupted(simulation, user, monkeypatch):
+    """Its owner has seen the failure and may have started another run."""
+
+    def interrupted_meanwhile(*args, **kwargs):
+        SimulationRun.objects.update(started_at=timezone.now() - timedelta(hours=2))
+        assert interrupt_stale_runs(timedelta(hours=1)) == 1
+        return run_pipeline(*args, **kwargs)
+
+    monkeypatch.setattr("nrmps.runs.run_pipeline", interrupted_meanwhile)
+    run = run_now(simulation, user)
+    assert run.status == "failed"
+    assert "interrupted" in run.error
+    assert run.metrics is None
+    assert list(run.artifacts.values_list("kind", flat=True)) == ["population"]
+
+
+def test_ops_page_shows_the_address_the_limits_count(client, django_user_model, settings):
+    settings.CLIENT_IP_HEADER = "X-Real-IP"
+    client.force_login(django_user_model.objects.create_user("ops", email="ops@example.com", is_staff=True))
+    body = client.get(reverse("nrmps:ops"), headers={"x-real-ip": "203.0.113.7"}).content.decode()
+    assert "count it: <strong>203.0.113.7</strong>" in body
 
 
 def test_ops_page_is_for_staff_only(client, auth_client, finished_run, django_user_model):

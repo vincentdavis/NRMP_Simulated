@@ -127,7 +127,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # Every page needs a signed-in user unless its view is marked @login_not_required.
-    "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    "nrmps.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     ### Add-ons
@@ -209,7 +209,14 @@ AXES_RESET_ON_SUCCESS = True
 AXES_DISABLE_ACCESS_LOG = True
 AXES_LOCKOUT_TEMPLATE = "registration/lockout.html"
 AXES_CLIENT_IP_CALLABLE = "nrmps.security.client_ip"
-# Reverse proxies in front of the app that append to X-Forwarded-For: Railway's edge in production, none locally.
+# The visitor's address behind reverse proxies (nrmps.security.client_ip): lockouts and rate limits count by it.
+# Railway's edge sets X-Real-IP itself, replacing a value the client sent; for requests that come through Cloudflare
+# it is Cloudflare's visitor, not Cloudflare. X-Forwarded-For cannot tell them apart there: Railway replaces it and
+# does not say how many entries it has. Only trust a header that the proxy in front of the app always sets.
+CLIENT_IP_HEADER = os.environ.get(
+    "CLIENT_IP_HEADER", "X-Real-IP" if os.environ.get("RAILWAY_ENVIRONMENT_NAME") else ""
+).strip()
+# Elsewhere: the number of proxies in front of the app that append to X-Forwarded-For; none locally.
 TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "0" if DEBUG else "1"))
 
 # Password validation
@@ -298,11 +305,13 @@ NRMP_MAX_SIMULATIONS = int(os.environ.get("NRMP_MAX_SIMULATIONS", "50"))
 NRMP_MAX_PRESETS = int(os.environ.get("NRMP_MAX_PRESETS", "50"))
 NRMP_RUNS_PER_DAY = int(os.environ.get("NRMP_RUNS_PER_DAY", "200"))
 NRMP_PAIRS_PER_DAY = int(os.environ.get("NRMP_PAIRS_PER_DAY", "200000000"))
-# Rate limits ("count/period" with period s, m, h or d), counted in the database: sign-ups per client address, runs
-# and uploads per account, and downloads of the public example runs per client address (the files are computed when
-# asked for; the limit is generous, for a class behind one address).
+# Rate limits ("count/period" with period s, m, h or d), counted in the database: sign-ups and password reset emails
+# per client address; confirmation emails, runs and uploads per account; and downloads of the public example runs per
+# client address (the files are computed when asked for; the limit is generous, for a class behind one address).
 NRMP_RATE_LIMITS = {
     "signup": os.environ.get("NRMP_RATE_SIGNUP", "10/h"),
+    "password_reset": os.environ.get("NRMP_RATE_PASSWORD_RESET", "10/h"),
+    "verification_email": os.environ.get("NRMP_RATE_VERIFICATION_EMAIL", "5/h"),
     "run": os.environ.get("NRMP_RATE_RUN", "60/h"),
     "upload": os.environ.get("NRMP_RATE_UPLOAD", "60/h"),
     "example_download": os.environ.get("NRMP_RATE_EXAMPLE_DOWNLOAD", "600/h"),

@@ -141,7 +141,8 @@ nrmps/
 ├── tasks.py              # django.tasks task that executes a run (immediate backend or django-tasks-db worker)
 ├── pipeline.py           # stage state machine for the stepper: done, stale (with the reason), running, planned ...
 ├── quotas.py             # per-account quotas (simulations, runs and pairs per day, verified email)
-├── ratelimit.py          # rate limits counted in the database (sign-ups per IP, runs and uploads per account)
+├── ratelimit.py          # rate limits counted in the database (sign-ups and password resets per IP; confirmation
+│                         #   emails, runs and uploads per account)
 ├── population_csv.py     # CSV format for population upload/download (one module for both directions)
 ├── views.py              # public pages, simulation list, the simulation page, runs and uploads (HTMX)
 ├── run_views.py          # a run's tabs (summary, population, before interviews, applications with filters, match,
@@ -174,7 +175,8 @@ nrmps/
 ├── forms.py              # account and simulation forms, the upload form
 ├── limits.py             # NRMP_MAX_PAIRS size limit
 ├── exceptions.py         # SimulationError and subclasses: problems shown to the user instead of a 500
-├── security.py           # proxy-aware client IP (django-axes)
+├── security.py           # proxy-aware client IP (django-axes, rate limits)
+├── middleware.py         # login required: HTMX requests and POSTs come back to the page they were sent from
 ├── admin.py              # admin registrations (runs and artifacts read-only)
 ├── management/commands/  # nrmp_run (the engine headless), nrmp_validate (validation report), seed_demo,
 │                         #   nrmp_worker (queued runs), nrmp_cleanup, nrmp_examples (save the example runs)
@@ -252,8 +254,11 @@ docs/                     # review, plan, status, deployment, model spec
   and the public example runs must be saved again (`manage.py nrmp_examples`; a test fails until they are).
 
 **Security**:
+- Everything that sends an email to an address someone typed in needs a rate limit (`ratelimit`).
 - Every page requires login unless marked `@login_not_required`; load simulations with `get_owned_simulation()`.
   The public example pages never read the database (a test asserts no query), so they cannot show an account's data.
+- Loop over dictionaries whose keys come from users (groups, tiers, attributes, the query) with `{% for key, value in
+  things|pairs %}` (format_tags), never `things.items`: Django looks up a key called "items" first.
 - Never mark user content safe in templates (a test bans `|safe`); pass data to JavaScript with `json_script`.
 - Engine and log messages identify records by id, never by participant names.
 

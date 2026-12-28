@@ -31,6 +31,7 @@
         <h2 id="speed-title" class="card-title">Durations</h2>
         <p>{{ finished|intcomma }} finished runs: median {{ median_ms|default:"-" }} ms, 95th percentile {{ p95_ms|default:"-" }} ms.</p>
         <p class="text-sm text-base-content/70">Quotas: {{ quotas.runs_per_day|intcomma }} runs and {{ quotas.pairs_per_day|intcomma }} pairs per account per 24 hours; verified email required: {{ quotas.require_verified_email|yesno:"yes,no" }}.</p>
+        <p class="text-sm text-base-content/70">Your address, as sign-in lockouts and rate limits count it: <strong>{{ client_ip }}</strong>. If this is not your own public address, set <code>CLIENT_IP_HEADER</code> (docs/DEPLOY.md).</p>
       </div>
     </section>
 

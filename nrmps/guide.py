@@ -37,8 +37,8 @@ from .engine.population import generate_population
 from .engine.rng import pair_normals
 from .engine.utility import build_market
 from .limits import max_pairs
-from .params import SimulationParams
-from .population_csv import MAX_UPLOAD_BYTES, MAX_UPLOAD_ROWS, columns
+from .params import MAX_POSITIONS, SimulationParams
+from .population_csv import MAX_LABELS, MAX_UPLOAD_BYTES, MAX_UPLOAD_ROWS, columns
 from .versions import app_version
 
 CONTENT = Path(__file__).resolve().parent / "help_content"
@@ -128,6 +128,8 @@ VALUES: dict[str, Callable[[], str]] = {
     "max_pairs": lambda: f"{max_pairs():,}",
     "max_upload_mb": lambda: str(MAX_UPLOAD_BYTES // (1024 * 1024)),
     "max_upload_rows": lambda: f"{MAX_UPLOAD_ROWS:,}",
+    "max_upload_labels": lambda: str(MAX_LABELS),
+    "max_positions": lambda: f"{MAX_POSITIONS:,}",
     "applicant_columns": lambda: ",".join(columns(_defaults(), "applicants")),
     "program_columns": lambda: ",".join(columns(_defaults(), "programs")),
     "project_url": lambda: str(getattr(settings, "PROJECT_URL", "")),

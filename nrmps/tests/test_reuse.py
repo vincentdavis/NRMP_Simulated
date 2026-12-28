@@ -204,3 +204,32 @@ def test_a_saved_preset_that_no_longer_fits_is_reported(auth_client, simulation,
     response = auth_client.post(_manage(simulation), {"form_id": "preset", "preset": f"user:{broken.pk}"}, follow=True)
     assert "no longer fits the parameters" in response.content.decode()
     assert simulation.get_params() == load_params(SMALL_PARAMS)
+
+
+# --- Saved parameters that are not valid any more ---------------------------------------------------------------------
+
+
+@pytest.fixture
+def broken(simulation):
+    """Return a simulation whose saved parameters a stricter version of the schema refuses."""
+    simulation.params["market"]["n_programs"] = 10**9
+    simulation.save()
+    return simulation
+
+
+def test_a_file_without_a_seed_repairs_invalid_parameters(auth_client, broken):
+    data = SimulationParams().to_json_data()
+    del data["run"]["seed"]
+    url = reverse("nrmps:params_import", kwargs={"pk": broken.pk})
+    response = auth_client.post(url, {"file": _upload(json.dumps(data).encode())}, follow=True)
+    assert response.status_code == 200
+    broken.refresh_from_db()
+    assert broken.get_params() == SimulationParams()
+
+
+def test_an_upload_says_that_the_saved_parameters_are_invalid(auth_client, broken):
+    url = reverse("nrmps:population_upload", kwargs={"pk": broken.pk, "side": "applicants"})
+    response = auth_client.post(url, {"file": _upload(b"name,strength\n")}, headers={"hx-request": "true"})
+    assert response.status_code == 200
+    assert "The saved parameters are not valid. Open them, fix them and save." in response.content.decode()
+    assert not broken.uploads.exists()

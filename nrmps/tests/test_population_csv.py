@@ -10,10 +10,11 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from nrmps.engine.persistence import population_digest, population_from_npz
-from nrmps.engine.population import PopulationError
+from nrmps.engine.population import PopulationError, generate_population
 from nrmps.models import PopulationUpload, RunArtifact
 from nrmps.params import SimulationParams, load_params, market_counts
 from nrmps.population_csv import (
+    MAX_LABELS,
     MAX_UPLOAD_ROWS,
     PopulationCSVError,
     UploadedSide,
@@ -147,6 +148,17 @@ def test_programs_need_capacity_and_get_program_size_from_it():
             "computed from capacity",
         ),
         (b"name,name,strength,board_scores,research,honors\n", "applicants", "appear more than once"),
+        (
+            b"name,quality,capacity,reputation,location\nM,1,3000000000,0,0\n",
+            "programs",
+            "line 2, column capacity: 3,000,000,000 is more than 200,000 positions",
+        ),
+        (b"name,quality,capacity,reputation,location\nM,1,1e300,0,0\n", "programs", "is more than 200,000 positions"),
+        (
+            b"name,quality,capacity,reputation,location\nM,1,150000,0,0\nN,1,150000,0,0\n",
+            "programs",
+            "The programs have 300,000 positions in all; the most is 200,000.",
+        ),
     ],
 )
 def test_file_problems_are_reported(content, side, message):
@@ -160,6 +172,29 @@ def test_too_many_rows_is_rejected():
     rows = "".join(f"a{i},0,0,0,0\n" for i in range(MAX_UPLOAD_ROWS + 1))
     content = ("name,strength,board_scores,research,honors\n" + rows).encode()
     assert "more than 50,000 rows" in _errors(content)
+
+
+def test_an_unclosed_quotation_mark_is_reported_with_its_line():
+    """It swallows the rows after it until the field is longer than the csv module allows."""
+    lines = ["name,strength,board_scores,research,honors"]
+    lines += [f"Applicant {i},0.5,0.1,0.2,0.3" for i in range(6000)]
+    message = _errors("\n".join([*lines[:42], '"' + lines[42], *lines[43:]]).encode())
+    assert "The file was not loaded (1 problem); nothing was changed." in message
+    assert "line 43: the row that starts here could not be read as CSV" in message
+    # In the header too, where nothing has been read yet.
+    assert "line 1: the row that starts here" in _errors(('"' + "\n".join(lines)).encode())
+
+
+def test_a_value_per_person_is_not_a_group():
+    def content(groups: int) -> bytes:
+        return (
+            "name,group,strength,board_scores,research,honors\n"
+            + "".join(f"a{i},g{i % groups},0,0,0,0\n" for i in range(max(groups, 300)))
+        ).encode()
+
+    assert len(_parse(content(MAX_LABELS)).labels) == MAX_LABELS
+    message = _errors(content(40_000))
+    assert f"line {MAX_LABELS + 2}, column group: has more than {MAX_LABELS} different values" in message
 
 
 def test_file_over_5_mb_is_rejected():
@@ -194,6 +229,53 @@ def test_upload_npz_round_trip():
     assert again.names == upload.names
     assert np.array_equal(again.attributes, upload.attributes)
     assert "".join(uploaded_csv_lines(again)).startswith("name,group,strength,board_scores")
+
+
+RESERVED = {
+    "applicants": {
+        "attributes": [
+            {"key": key, "corr_with_strength": 0.5, "program_weight_prior": 1}
+            for key in ("strength", "name", "group", "research")
+        ]
+    },
+    "programs": {
+        "attributes": [
+            {"key": key, "corr_with_quality": 0.5, "applicant_weight_prior": 1}
+            for key in ("capacity", "name", "tier", "quality", "program_size")
+        ]
+    },
+}
+
+
+def test_attributes_named_like_a_fixed_column_get_their_own_column():
+    params = load_params(SMALL_PARAMS | RESERVED)
+    assert columns(params, "applicants", weights=False) == [
+        "name",
+        "group",
+        "strength",
+        "attribute:strength",
+        "attribute:name",
+        "attribute:group",
+        "research",
+    ]
+    assert columns(params, "programs", weights=False) == [
+        "name",
+        "tier",
+        "quality",
+        "capacity",
+        "attribute:capacity",
+        "attribute:name",
+        "attribute:tier",
+        "attribute:quality",
+    ]
+    population = generate_population(params, seed=1)
+    for side, built in (("applicants", population.applicants), ("programs", population.programs)):
+        content = "".join(population_csv_lines(built))
+        upload = _parse(content.encode(), side, params)
+        again = applicant_side(upload, params, 1) if side == "applicants" else program_side(upload, params, 1)
+        assert np.array_equal(again.attributes, built.attributes)
+        assert np.array_equal(again.weights, built.weights)
+        assert "".join(uploaded_csv_lines(upload)) == content
 
 
 # --- Sample files -----------------------------------------------------------------------------------------------------

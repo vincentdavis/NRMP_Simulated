@@ -56,7 +56,8 @@
     event.preventDefault();
     confirmAction(form.dataset.confirm, () => {
       form.dataset.confirmed = "1";
-      form.requestSubmit();
+      form.requestSubmit(); // runs the submit handlers before it returns
+      delete form.dataset.confirmed; // the next submission asks again, also on a page the back button restores
     });
   });
 
@@ -195,6 +196,9 @@
   // Registered after the confirmation handler: a submission it holds back, or one HTMX sends, does not leave.
   document.addEventListener("submit", (event) => {
     if (!event.defaultPrevented) leaving = true;
+  });
+  window.addEventListener("pageshow", () => {
+    leaving = false; // the back button restored the page: it is not being left any more
   });
   window.addEventListener("beforeunload", (event) => {
     if (leaving || !document.querySelector("form[data-dirty-guard][data-dirty]")) return;

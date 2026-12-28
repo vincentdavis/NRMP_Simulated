@@ -1,4 +1,4 @@
-{% load humanize %}
+{% load humanize format_tags %}
 {% comment %}The market as generated against the request. Context: metrics.{% endcomment %}
 <section class="card bg-base-100 shadow-xl mb-6" aria-labelledby="generation-title">
   <div class="card-body">
@@ -17,7 +17,7 @@
           <caption class="text-left font-semibold">Applicant groups</caption>
           <thead><tr><th scope="col">Group</th><th scope="col" class="text-right">Share</th><th scope="col" class="text-right">Strength mean</th><th scope="col" class="text-right">Strength SD</th></tr></thead>
           <tbody>
-            {% for name, group in metrics.generation.groups.items %}
+            {% for name, group in metrics.generation.groups|pairs %}
               <tr>
                 <th scope="row" class="font-normal">{{ name }}</th>
                 <td class="text-right tabular-nums">{{ group.share|floatformat:3 }}{% if group.requested_share is not None %} <span class="text-base-content/70">({{ group.requested_share }})</span>{% endif %}</td>
@@ -33,7 +33,7 @@
           <caption class="text-left font-semibold">Program tiers</caption>
           <thead><tr><th scope="col">Tier</th><th scope="col" class="text-right">Share</th><th scope="col" class="text-right">Quality mean</th></tr></thead>
           <tbody>
-            {% for name, tier in metrics.generation.tiers.items %}
+            {% for name, tier in metrics.generation.tiers|pairs %}
               <tr>
                 <th scope="row" class="font-normal">{{ name }}</th>
                 <td class="text-right tabular-nums">{{ tier.share|floatformat:3 }}{% if tier.requested_share is not None %} <span class="text-base-content/70">({{ tier.requested_share }})</span>{% endif %}</td>
@@ -48,7 +48,7 @@
           <caption class="text-left font-semibold">Applicant attributes (what programs evaluate)</caption>
           <thead><tr><th scope="col">Attribute</th><th scope="col" class="text-right">Correlation with strength</th><th scope="col" class="text-right">Mean weight from programs</th></tr></thead>
           <tbody>
-            {% for key, attribute in metrics.generation.applicant_attributes.items %}
+            {% for key, attribute in metrics.generation.applicant_attributes|pairs %}
               <tr>
                 <th scope="row" class="font-normal">{{ key }}</th>
                 <td class="text-right tabular-nums">{{ attribute.correlation_with_strength|floatformat:3|default:"-" }}{% if attribute.requested_correlation is not None %} <span class="text-base-content/70">({{ attribute.requested_correlation }})</span>{% endif %}</td>
@@ -63,7 +63,7 @@
           <caption class="text-left font-semibold">Program attributes (what applicants evaluate)</caption>
           <thead><tr><th scope="col">Attribute</th><th scope="col" class="text-right">Correlation with quality</th><th scope="col" class="text-right">Mean weight from applicants</th></tr></thead>
           <tbody>
-            {% for key, attribute in metrics.generation.program_attributes.items %}
+            {% for key, attribute in metrics.generation.program_attributes|pairs %}
               <tr>
                 <th scope="row" class="font-normal">{{ key }}</th>
                 <td class="text-right tabular-nums">{{ attribute.correlation_with_quality|floatformat:3|default:"-" }}{% if attribute.requested_correlation is not None %} <span class="text-base-content/70">({{ attribute.requested_correlation }})</span>{% elif key == "program_size" %} <span class="text-base-content/70">(from capacity)</span>{% endif %}</td>

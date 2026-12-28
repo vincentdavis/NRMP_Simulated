@@ -24,9 +24,9 @@ from .charts import (
     run_charts,
     sorting,
 )
-from .models import IMPLEMENTED_STAGES, SimulationRun
+from .models import IMPLEMENTED_STAGES, SimulationRun, Stage
 from .origins import param_differences
-from .runs import RunData
+from .runs import RunData, fingerprints, upload_sources
 
 # --- What the runs share --------------------------------------------------------------------------------------------
 
@@ -96,7 +96,7 @@ def pairing(a: SimulationRun, b: SimulationRun) -> Pairing:
 
 
 def same_setup(run: SimulationRun) -> bool:
-    """Return whether the run's simulation still has the run's parameters, apart from the seed.
+    """Return whether the run's simulation still has the run's parameters, apart from the seed, and its uploads.
 
     Then running the simulation again with another seed repeats this run with that seed.
     """
@@ -104,7 +104,15 @@ def same_setup(run: SimulationRun) -> bool:
         draft = run.simulation.get_params()
     except ValidationError:
         return False
-    return draft.with_seed(0).params_hash() == run.get_params().with_seed(0).params_hash()
+    params = run.get_params()
+    if draft.with_seed(0).params_hash() != params.with_seed(0).params_hash():
+        return False
+    uploads = run.simulation.uploads_by_side()
+    if not uploads:
+        return all(source == "generated" for source in run.population_source.values())
+    # The population's fingerprint covers where each side came from: the digest of its file, or "generated".
+    now = fingerprints(params, run.seed, upload_sources(uploads))
+    return now[Stage.POPULATION.value] == run.fingerprints.get(Stage.POPULATION.value)
 
 
 # --- Key numbers ----------------------------------------------------------------------------------------------------

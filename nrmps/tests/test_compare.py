@@ -1,5 +1,6 @@
 """Comparing two runs: what they share, key numbers with differences, the parameters that differ, and the page."""
 
+import io
 import json
 
 import pytest
@@ -17,8 +18,9 @@ from nrmps.compare import (
     same_setup,
     shown,
 )
-from nrmps.models import Simulation, SimulationRun
+from nrmps.models import PopulationUpload, Simulation, SimulationRun
 from nrmps.params import load_params
+from nrmps.population_csv import digest, parse_population_csv
 from nrmps.run_views import run_key
 from nrmps.runs import RunData, run_now
 
@@ -126,6 +128,31 @@ def test_a_run_can_be_repeated_while_its_simulation_keeps_its_parameters(simulat
     assert same_setup(SimulationRun.objects.get(pk=finished_run.pk))
     _changed(simulation, info__program_pre_noise_sd=2.5)
     assert not same_setup(SimulationRun.objects.get(pk=finished_run.pk))
+
+
+def test_a_run_can_be_repeated_only_with_the_uploads_it_used(simulation, user, finished_run):
+    """Runs of another population than the run's would not repeat it, whatever the parameters say."""
+
+    def upload(capacity: int) -> None:
+        content = f"name,quality,capacity,reputation,location\nMercy,1,{capacity},0,0\nHope,0,4,1,1\n".encode()
+        data = parse_population_csv(io.BytesIO(content), "programs", simulation.get_params()).to_npz()
+        values = {"filename": "programs.csv", "rows": 2, "data": data, "digest": digest(data)}
+        PopulationUpload.objects.update_or_create(simulation=simulation, side="programs", defaults=values)
+
+    def repeats(run) -> bool:
+        return same_setup(SimulationRun.objects.get(pk=run.pk))
+
+    upload(5)
+    uploaded = run_now(simulation, user)
+    assert repeats(uploaded)
+    assert not repeats(finished_run)  # an upload was added since
+    _changed(simulation, run__seed=777)
+    assert repeats(uploaded)  # another seed is still the same setup
+    upload(9)
+    assert not repeats(uploaded)  # another file
+    simulation.uploads.all().delete()
+    assert not repeats(uploaded)  # the file was removed
+    assert repeats(finished_run)
 
 
 # --- Numbers ----------------------------------------------------------------------------------------------------------

@@ -149,12 +149,13 @@ def index(request):
 
 
 def _recent_simulations(user: Any, count: int = 3) -> list[dict[str, Any]]:
-    """Return the user's latest simulations, each with its latest run's number and match rate."""
+    """Return the user's latest simulations, each with its latest successful run and that run's match rate."""
     recent = []
     for sim in Simulation.objects.owned_by(user).with_run_summary().order_by("-id")[:count]:
         latest = sim.latest_run(succeeded=True)
         outcomes = (latest.metrics or {}).get("outcomes") or {} if latest else {}
-        recent.append({"sim": sim, "match_rate": (outcomes.get("match") or {}).get("match_rate")})
+        rate = (outcomes.get("match") or {}).get("match_rate")
+        recent.append({"sim": sim, "match_rate": rate, "rate_run": latest.number if latest else None})
     return recent
 
 
@@ -249,6 +250,7 @@ def simulation_list(request):
                 "origin": origin_status(sim.origin, params) if params else None,
                 "state": pipeline_summary(get_pipeline(sim)),
                 "match_rate": (outcomes.get("match") or {}).get("match_rate"),
+                "rate_run": latest.number if latest else None,  # not always the latest run: that one may have failed
             }
         )
     presets = cast(User, request.user).presets.all()
@@ -640,7 +642,11 @@ def params_import(request, pk: int):
         messages.error(request, f"The parameters in the file are not valid: {problems}.")
         return redirect(target)
     if (data.get("run") or {}).get("seed") is None:  # a file without a seed keeps the simulation's
-        params = params.with_seed(sim.get_params().run.seed)
+        try:
+            seed = sim.get_params().run.seed
+        except ValidationError:  # the file repairs parameters that are not valid any more
+            seed = DEFAULT_SEED
+        params = params.with_seed(seed)
     if message := _size_error(params, sim):
         messages.error(request, f"The parameters were not loaded: {message}")
         return redirect(target)
@@ -761,7 +767,10 @@ def population_upload(request, pk: int, side: str):
     try:
         if not form.is_valid():
             raise SimulationError("Choose a CSV file to upload.")
-        params = sim.get_params()
+        try:
+            params = sim.get_params()
+        except ValidationError as exc:
+            raise SimulationError("The saved parameters are not valid. Open them, fix them and save.") from exc
         upload = parse_population_csv(form.cleaned_data["file"], side, params)
         other = "programs" if side == "applicants" else "applicants"
         others = sim.uploads_by_side().get(other)

@@ -22,6 +22,7 @@ from django.conf import settings
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.db.models import Max, Q
+from django.db.models.functions import Coalesce
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -317,12 +318,29 @@ def _finish(
 ) -> None:
     """Record the run's outcome and results in one transaction; a failure lands on the first unfinished stage.
 
+    A run that is no longer running (the clean-up job marked it as interrupted, `interrupt_stale_runs`) keeps that
+    outcome: its owner has seen it and may have started another run.
+
     The finished stages (`reports`) are already recorded: `execute_run` records each one as it finishes, and the
     failed stage started when the last of them finished (`failed_since`).
     """
     duration = _milliseconds(started)
     finished = timezone.now()
     with transaction.atomic():
+        population_ms = run.stages.filter(stage=Stage.POPULATION).values_list("duration_ms", flat=True).first() or 0
+        updates: dict[str, Any] = {
+            "status": status,
+            "finished_at": finished,
+            "duration_ms": population_ms + duration,
+            "error": error,
+        }
+        if metrics is not None:
+            updates |= {"metrics": metrics, "progress_done": run.progress_total}
+        if not SimulationRun.objects.filter(pk=run.pk, status=Status.RUNNING).update(**updates):
+            logger.warning(
+                "Run finished after it was marked as interrupted; its results were dropped run_id=%s", run.pk
+            )
+            return
         for kind, data in (artifacts or {}).items():
             _save_artifact(run, kind, data)
         if status == Status.FAILED:
@@ -338,16 +356,6 @@ def _finish(
                 duration_ms=duration - sum(report.milliseconds for report in reports),
                 error=error,
             )
-        population_ms = run.stages.filter(stage=Stage.POPULATION).values_list("duration_ms", flat=True).first() or 0
-        updates: dict[str, Any] = {
-            "status": status,
-            "finished_at": finished,
-            "duration_ms": population_ms + duration,
-            "error": error,
-        }
-        if metrics is not None:
-            updates |= {"metrics": metrics, "progress_done": run.progress_total}
-        SimulationRun.objects.filter(pk=run.pk).update(**updates)
 
 
 def dispatch_run(run: SimulationRun) -> SimulationRun:
@@ -369,13 +377,20 @@ def run_now(simulation: Simulation, user: Any = None) -> SimulationRun:
 
 
 def interrupt_stale_runs(older_than: timedelta) -> int:
-    """Mark runs queued or running for longer than `older_than` as failed (their worker stopped); return how many."""
+    """Mark runs queued or running for longer than `older_than` as failed (their worker stopped); return how many.
+
+    A running run counts from its start: the time it waited behind other runs says nothing about its worker.
+    """
     cutoff = timezone.now() - older_than
-    stale = SimulationRun.objects.filter(status__in=SimulationRun.ACTIVE, created_at__lt=cutoff)
-    return stale.update(
-        status=Status.FAILED,
-        finished_at=timezone.now(),
-        error="The run was interrupted before it finished (the worker stopped). Please run it again.",
+    active = SimulationRun.objects.filter(status__in=SimulationRun.ACTIVE)
+    return (
+        active.annotate(since=Coalesce("started_at", "created_at"))
+        .filter(since__lt=cutoff)
+        .update(
+            status=Status.FAILED,
+            finished_at=timezone.now(),
+            error="The run was interrupted before it finished (the worker stopped). Please run it again.",
+        )
     )
 
 

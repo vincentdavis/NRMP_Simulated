@@ -85,7 +85,7 @@
       <div class="card-body">
         <h2 id="group-settings-title" class="card-title">What each group was set to</h2>
         <dl class="space-y-2 text-sm max-w-4xl">
-          {% for name, settings in group_settings.items %}
+          {% for name, settings in group_settings|pairs %}
             <div><dt class="font-semibold">{{ name }}</dt><dd class="text-base-content/80">{{ settings }}</dd></div>
           {% endfor %}
         </dl>

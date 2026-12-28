@@ -608,6 +608,35 @@ applicants the whole list (14 MB) streams in 0.6 s, about as long as the populat
 of applicants with a rank order list. If the public example should resemble the published figures of the Main
 Residency Match, a calibrated preset would come first (it was discussed and is not started).
 
+**2026-12-27: thirteen findings of a code review fixed.** Each has a test that failed before.
+
+- *Uploads.* An unclosed quotation mark, a capacity beyond 32 bits and a group column with a value per person were
+  server errors; they are listed as problems of the file now, with their line. A file may have 200,000 positions in
+  all (`params.MAX_POSITIONS`, as in the parameters) and 100 different groups or tiers (`population_csv.MAX_LABELS`).
+- *Attribute names.* An attribute named like a fixed column (an applicant attribute `strength`) gave two columns of
+  one name, a file that could not be uploaded again. Its column is `attribute:strength` now. The review proposed to
+  refuse such names; that would have made saved simulations and runs that use one unreadable. The Population tab broke
+  for a group, tier or attribute called `items` (and lists for `?items=` in the address): templates loop over
+  dictionaries with keys from users through the `pairs` filter.
+- *Comparison.* "Run B again with A's seed" is offered only while B's simulation also has the uploaded files run B
+  used; before, a file added, replaced or removed since gave another market.
+- *Runs.* The clean-up job counts a running run's time from its start, not from when it was queued, and a run that
+  finishes after it was marked as interrupted stays interrupted. The home page and the list of simulations name the
+  run a match rate comes from when a later run failed.
+- *Emails.* Password reset requests (10 per hour per address) and confirmation links (5 per hour per account) are
+  rate-limited.
+- *The visitor's address.* Lockouts and rate limits read `X-Real-IP` on Railway (`CLIENT_IP_HEADER`). The last entry
+  of `X-Forwarded-For` is probably Cloudflare's there, and a hop count of 2, which the review proposed, is not safe:
+  Railway replaces that header and does not promise how many entries it has. `/ops/` shows staff their address as the
+  app sees it, to check it in production (DEPLOY.md, HTTPS).
+- *An expired session.* A button pressed on a page that is still open leads to the login page and back to that page
+  (`nrmps/middleware.py`); before, HTMX put the login page into the page, and forms came back to an address that only
+  accepts POST.
+- *Saved parameters that are not valid any more.* Importing a parameters file repairs them, and an upload says what is
+  wrong; both were server errors.
+- *The back button.* A confirmed form asks again, and unsaved changes are guarded again, on a page restored from the
+  browser's cache.
+
 ## Phases 6–8
 
 Not started.

@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from .models import SimulationRun, WorkerHeartbeat
+from .security import client_ip
 from .views import task_health
 
 DAYS = 14
@@ -59,6 +60,7 @@ def ops(request):
         .order_by("created_at"),
         "workers": WorkerHeartbeat.objects.order_by("-last_seen")[:5],
         "tasks": task_health(),
+        "client_ip": client_ip(request),
         "top_users": today.values("created_by__username")
         .annotate(runs=Count("id"), pairs=pairs)
         .order_by("-runs")[:10],
