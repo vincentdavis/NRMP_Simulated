@@ -160,9 +160,15 @@ def test_the_download_follows_the_filters(logged_in_page, live, finished_run):
     page = logged_in_page
     page.goto(f"{live}/simulations/{finished_run.simulation_id}/runs/1/applicants/")
     expect(page.get_by_role("link", name="Download all 60 rows (CSV)")).to_be_visible()
-    page.get_by_role("searchbox", name="Search applicants by name").fill("applicant 1")
+    search = page.get_by_role("searchbox", name="Search applicants by name")
+    search.fill("applicant 1")
     link = page.get_by_role("link", name="Download these 11 rows (CSV)")
     expect(link).to_be_visible()
+    # Leaving the field updates the rows once more. The click would do that at the same moment as the download, and
+    # two requests at once can fail here: the live server's threads share one connection to the in-memory database.
+    with page.expect_response(lambda response: "/applicants/" in response.url):
+        search.blur()
+    page.wait_for_load_state("networkidle")
     with page.expect_download() as download:
         link.click()
     assert download.value.suggested_filename.endswith("-run-1-applicants_table.csv")
