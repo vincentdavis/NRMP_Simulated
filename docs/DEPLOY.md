@@ -46,16 +46,8 @@ railway config plan --verbose
 railway config apply
 ```
 
-**Moving from `railway.json`: not finished.** Railway stops reading `railway.json` on
-[2027-01-01](https://docs.railway.com/config-as-code) (its command-line tool says 2026-12-01, but the deploy of
-2026-12-27 still used the file). The service itself has none of these settings yet, so from that day a deploy would
-run **no migrations** and no health check. Steps, in this order:
-
-1. `railway config plan --verbose` must show **0 to add, 2 to change, 0 to destroy**: the builder (`DOCKERFILE`), the
-   health check and its timeout, the pre-deploy command and the restart limit. Anything else: stop and find out why.
-2. `railway config apply`. The settings are then on the service. Expect Railway to deploy the current version again.
-3. Only then delete `railway.json`; a deploy without it before step 2 would skip the migrations.
-4. After the next deploy, check in its details that the pre-deploy command ran, and remove this section.
+Applying a change deploys the current version again. Until 2026-12-27 `railway.json` held these settings; Railway
+stops reading that file on [2027-01-01](https://docs.railway.com/config-as-code), so do not bring it back.
 
 **Adding the worker or the clean-up service.** Both use the same image. Add them to `.railway/railway.ts` and to
 `resources`, plan and apply:
